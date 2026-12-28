@@ -4,14 +4,14 @@ pushd "%~dp0" || exit /b 1
 set "fx=%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319"
 if not exist "%fx%\csc.exe" goto fail
 if not exist bin mkdir bin
-"%fx%\csc.exe" /nologo /codepage:65001 /platform:x64 /target:winexe /optimize+ /out:bin\Brisa.exe /resource:src\Main.xaml,Main.xaml /r:"%fx%\WPF\PresentationCore.dll" /r:"%fx%\WPF\PresentationFramework.dll" /r:"%fx%\WPF\WindowsBase.dll" /r:"%fx%\System.Xaml.dll" src\App.cs src\Cleaner.cs
+"%fx%\csc.exe" /nologo /codepage:65001 /platform:x64 /target:winexe /optimize+ /out:bin\Brisa.exe /resource:src\Main.xaml,Main.xaml /r:"%fx%\WPF\PresentationCore.dll" /r:"%fx%\WPF\PresentationFramework.dll" /r:"%fx%\WPF\WindowsBase.dll" /r:"%fx%\System.Xaml.dll" src\App.cs src\Cleaner.cs src\Metrics.cs /r:System.Management.dll
 if errorlevel 1 goto fail
 if /i "%~1"=="test" goto test
 start "" "%CD%\bin\Brisa.exe"
 popd
 exit /b 0
 :test
-"%fx%\csc.exe" /nologo /codepage:65001 /platform:x64 /out:bin\Tests.exe tests\Tests.cs src\Cleaner.cs
+"%fx%\csc.exe" /nologo /codepage:65001 /platform:x64 /out:bin\Tests.exe tests\Tests.cs src\Cleaner.cs src\Metrics.cs /r:System.Management.dll
 if errorlevel 1 goto fail
 bin\Tests.exe || goto fail
 start "" /wait "%CD%\bin\Brisa.exe" --test-ui

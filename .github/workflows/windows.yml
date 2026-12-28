@@ -7,13 +7,13 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Compilar y probar
         shell: cmd
         run: call Iniciar.cmd test
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Brisa-Windows-x64
           path: bin/Brisa.exe
