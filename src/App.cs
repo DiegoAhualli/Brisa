@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -16,7 +17,9 @@ namespace Brisa {
         Scan scan = new Scan();
         List<CheckBox> checks = new List<CheckBox>();
         List<ProgramInfo> programs = new List<ProgramInfo>();
-        bool busy;
+        bool busy, closeAfter;
+        CancellationTokenSource cancel;
+        int generation;
         T Find<T>(string name) where T:class { return (T)window.FindName(name); }
         Button Btn(string name) { return Find<Button>(name); }
         TextBlock Label(string name) { return Find<TextBlock>(name); }
@@ -30,9 +33,20 @@ namespace Brisa {
             using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Main.xaml"))
                 ui.window = (Window)System.Windows.Markup.XamlReader.Load(stream);
             ui.Setup();
-            if (!Environment.GetCommandLineArgs().Contains("--test-ui")) app.Run(ui.window);
+            if (Environment.GetCommandLineArgs().Contains("--test-ui")) {
+                ui.Smoke();
+                return;
+            }
+            app.Run(ui.window);
         }
         void Setup() {
+            window.MaxHeight=SystemParameters.WorkArea.Height;
+            window.MaxWidth=SystemParameters.WorkArea.Width;
+            Btn("Cancel").Click+=delegate {
+                if (cancel!=null) cancel.Cancel();
+                Btn("Cancel").IsEnabled=false;
+                Label("Status").Text="Cancelando… Los archivos ya eliminados no se recuperan.";
+            };
             Btn("Home").Click += delegate { Page(0); };
             Btn("Privacy").Click += delegate { Page(1); };
             Btn("Programs").Click += delegate { Page(2); };
@@ -47,7 +61,7 @@ namespace Brisa {
                 new Window { Owner=window, Title="Selección • Brisa", Width=850, Height=500,
                     WindowStartupLocation=WindowStartupLocation.CenterOwner, Content=table }.ShowDialog();
             };
-            window.Closing += (s,e) => { if (busy) e.Cancel=true; };
+            window.Closing += (s,e) => { if (busy) { e.Cancel=true; closeAfter=true; cancel.Cancel(); } };
             Card("Diagnóstico opcional","En Diagnósticos y comentarios, desactivá el envío de datos opcionales. Windows sigue recopilando los datos requeridos.","Revisar diagnóstico","privacy-feedback");
             Card("Datos de diagnóstico guardados","Buscá «Eliminar datos de diagnóstico» y confirmá en Windows. Esta acción no cambia la recopilación futura.","Gestionar datos","privacy-feedback");
             Card("Publicidad y recomendaciones","Revisá el identificador de publicidad y las recomendaciones personalizadas. Las opciones disponibles dependen de la versión de Windows.","Revisar preferencias","privacy-general");
@@ -80,9 +94,18 @@ namespace Brisa {
             }
             Label("TitleText").Text=new[]{"Limpieza","Privacidad y sistema","Aplicaciones"}[index];
             if(index==2) {
-                programs=ProgramInfo.Read();
-                Filter();
+                RefreshPrograms(++generation);
             }
+        }
+        async void RefreshPrograms(int id) {
+            programs.Clear();
+            List.ItemsSource=null;
+            try {
+                var result=await Task.Run(()=>ProgramInfo.Read());
+                if (id!=generation) return;
+                programs=result;
+                Filter();
+            } catch(Exception ex) { if (id==generation && window.IsVisible) Error(ex); }
         }
         void Filter() {
             var query=Find<TextBox>("Filter").Text.Trim();
@@ -123,8 +146,13 @@ namespace Brisa {
                 row.Children.Add(check);
                 rows.Children.Add(row);
             }
-            var drive=new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory));
+            try {
+            var drive=new DriveInfo(Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)));
             Label("Disk").Text=drive.Name+"    "+Cleaner.Format(drive.AvailableFreeSpace)+" libres de "+Cleaner.Format(drive.TotalSize);
+            } catch (Exception ex) {
+                if (!(ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)) throw;
+                Label("Disk").Text="Espacio no disponible";
+            }
             if(done) Update();
         }
         List<Entry> Selected() {
@@ -144,29 +172,79 @@ namespace Brisa {
             var files=Selected();
             if(clean && !Confirm("¿Borrar definitivamente "+files.Count+" archivos ("+Cleaner.Format(files.Sum(f=>f.Length))+")?\n\n"+String.Join(", ",files.Select(f=>f.Group).Distinct())+"\n\nNo pasan por la Papelera. Cerrá los navegadores antes de continuar.")) return;
             busy=true;
-            window.IsEnabled=false;
-            Find<ProgressBar>("Progress").Visibility=Visibility.Visible;
+            cancel=new CancellationTokenSource();
+            var token=cancel.Token;
+            SetBusy(true);
             Label("Status").Text=clean ? "Limpiando y verificando…" : "Analizando archivos locales…";
             string result="";
             try {
                 if(clean) {
-                    int deleted=await Task.Run(()=>Cleaner.Clean(files));
+                    int deleted=await Task.Run(()=>Cleaner.Clean(files,token));
                     result=deleted+" eliminados, "+(files.Count-deleted)+" omitidos. ";
                 }
-                scan=await Task.Run(()=>Cleaner.Analyze());
+                token.ThrowIfCancellationRequested();
+                var next=await Task.Run(()=>Cleaner.Analyze(token));
+                token.ThrowIfCancellationRequested();
+                scan=next;
                 Draw(true);
                 Label("Status").Text=result+scan.Files.Count+" disponibles ("+Cleaner.Format(scan.Files.Sum(f=>f.Length))+"). "+scan.Skipped+" rutas omitidas. Cerrá los navegadores para limpiar sus cachés.";
+            } catch(OperationCanceledException) {
+                Reset(result+"Operación cancelada. Volvé a analizar antes de limpiar.");
             } catch(Exception ex) {
-                Label("Status").Text=result+"No se pudo completar la operación. Volvé a analizar.";
-                Btn("Review").IsEnabled=Btn("Delete").IsEnabled=false;
-                Find<StackPanel>("Rows").Children.Clear();
-                Label("Total").Text="—";
-                Error(ex);
+                Reset(result+"No se pudo completar la operación. Volvé a analizar.");
+                if (!closeAfter) Error(ex);
             } finally {
-                Find<ProgressBar>("Progress").Visibility=Visibility.Hidden;
-                window.IsEnabled=true;
                 busy=false;
+                cancel.Dispose();
+                cancel=null;
+                SetBusy(false);
+                if (closeAfter) window.Close();
             }
+        }
+        void Reset(string message) {
+            scan=new Scan();
+            Draw(true);
+            Label("Status").Text=message;
+            Label("Total").Text="—";
+        }
+        void SetBusy(bool value) {
+            foreach(var name in new[]{"Home","Privacy","Programs","Analyze"}) Btn(name).IsEnabled=!value;
+            Find<StackPanel>("Rows").IsEnabled=!value;
+            Btn("Cancel").Visibility=value ? Visibility.Visible : Visibility.Collapsed;
+            Btn("Cancel").IsEnabled=value;
+            Btn("Delete").Visibility=value ? Visibility.Collapsed : Visibility.Visible;
+            Btn("Review").Visibility=value ? Visibility.Collapsed : Visibility.Visible;
+            Find<ProgressBar>("Progress").Visibility=value ? Visibility.Visible : Visibility.Hidden;
+        }
+
+        // Exercise WPF in memory. No installer, clipboard, real profile scan or deletion.
+        void Smoke() {
+            window.Show();
+            window.UpdateLayout();
+            if (checks.Count!=5 || Btn("Delete").IsEnabled) throw new Exception("initial state");
+            scan.Files.Add(new Entry { Group=Cleaner.Groups[0],Length=1024 });
+            scan.Files.Add(new Entry { Group=Cleaner.Groups[1],Length=2048 });
+            Draw(true);
+            checks[0].IsChecked=true;
+            if (Selected().Count!=1 || !Btn("Review").IsEnabled || Label("Total").Text!=Cleaner.Format(1024)) throw new Exception("selection");
+            checks[1].IsChecked=true;
+            if (Selected().Count!=2 || !Btn("Delete").IsEnabled) throw new Exception("multiple selection");
+            SetBusy(true);
+            if (Btn("Analyze").IsEnabled || !Btn("Cancel").IsVisible) throw new Exception("busy");
+            SetBusy(false);
+            Reset("test");
+            if (Btn("Delete").IsEnabled || Btn("Review").IsEnabled || Selected().Count!=0) throw new Exception("reset");
+            Page(1);
+            if (!Find<UIElement>("Options").IsVisible) throw new Exception("privacy");
+            programs.Add(new ProgramInfo {Name="Prueba"});
+            programs.Add(new ProgramInfo {Name="Otro"});
+            Find<TextBox>("Filter").Text="PRUE";
+            if (List.Items.Count!=1) throw new Exception("filter");
+            List.SelectedIndex=0;
+            if(!Btn("Uninstall").IsEnabled) throw new Exception("uninstall");
+            List.SelectedIndex=-1;
+            if(Btn("Uninstall").IsEnabled) throw new Exception("deselect");
+            window.Close();
         }
     }
 
