@@ -114,6 +114,23 @@ class Tests {
             File.Delete(shortcut);
             BootRow.Move(startup,backup,"Demo.lnk",true);
             Check(File.Exists(shortcut),"restore synthetic shortcut");
+            Check(Preference.Binary("1")==null && Preference.Binary(3)==null,"unknown values");
+            var testPath=@"Software\Brisa-Test-"+Guid.NewGuid().ToString("N");
+            var pref=new Preference("Demo","",testPath,"Setting",testPath,"Managed","");
+            try {
+                using(var key=Microsoft.Win32.Registry.CurrentUser.CreateSubKey(testPath)) {
+                    string label;
+                    Check(!pref.Read(out label).HasValue,"missing preference");
+                    key.SetValue("Setting",1);
+                    pref.Apply(1,0);
+                    Check(pref.Read(out label)==0 && pref.Original==1,"change synthetic preference");
+                    try { pref.Apply(1,0); Check(false,"stale state"); } catch(IOException) { Check(true,"stale state"); }
+                    pref.Apply(0,1);
+                    Check(pref.Original==null && pref.Read(out label)==1,"revert preference");
+                    key.SetValue("Managed",1);
+                    try { pref.Apply(1,0); Check(false,"managed"); } catch(IOException) { Check(true,"managed"); }
+                }
+            } finally { Microsoft.Win32.Registry.CurrentUser.DeleteSubKey(testPath,false); }
             BrowserTests(Path.Combine(anchor,"Perfil de prueba"));
             var now=DateTime.UtcNow;
             var cutoff=now.AddDays(-7);

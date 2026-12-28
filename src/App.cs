@@ -13,8 +13,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Brisa")]
 [assembly: AssemblyProduct("Brisa")]
-[assembly: AssemblyVersion("0.3.0.0")]
-[assembly: AssemblyFileVersion("0.3.0.0")]
+[assembly: AssemblyVersion("0.4.0.0")]
+[assembly: AssemblyFileVersion("0.4.0.0")]
 
 namespace Brisa {
     partial class App {
@@ -76,10 +76,6 @@ namespace Brisa {
                     WindowStartupLocation=WindowStartupLocation.CenterOwner, Content=table }.ShowDialog();
             };
             window.Closing += (s,e) => { if (busy) { e.Cancel=true; closeAfter=true; cancel.Cancel(); } };
-            Card("Diagnóstico opcional","En Diagnósticos y comentarios, desactivá el envío de datos opcionales. Windows sigue recopilando los datos requeridos.","Revisar diagnóstico","privacy-feedback");
-            Card("Datos de diagnóstico guardados","Buscá «Eliminar datos de diagnóstico» y confirmá en Windows. Esta acción no cambia la recopilación futura.","Gestionar datos","privacy-feedback");
-            Card("Publicidad y recomendaciones","Revisá el identificador de publicidad y las recomendaciones personalizadas. Las opciones disponibles dependen de la versión de Windows.","Revisar preferencias","privacy-general");
-            Card("Archivos temporales del sistema","Windows permite revisar más categorías. Verificá Descargas y la Papelera antes de confirmar.","Abrir almacenamiento","storagesense");
             Btn("All").Click += delegate { Open("appsfeatures"); };
             Find<TextBox>("Filter").TextChanged += delegate { Filter(); };
             List.SelectionChanged += delegate {
@@ -109,6 +105,7 @@ namespace Brisa {
                 Btn(buttons[i]).Background=i==index ? ColorOf("#295063") : Brushes.Transparent;
             }
             Label("TitleText").Text=new[]{"Limpieza","Privacidad y sistema","Aplicaciones","Resumen","Procesos","Arranque"}[index];
+            if(index==1) ShowPrivacy();
             ActivityPage(index);
             onDashboard=index==3;
             SyncTimer();
