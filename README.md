@@ -3,7 +3,11 @@ Brisa es una app generada 100% por IA que le permite al usuario optimizar el ren
 
 ## Estado actual
 
-Limpieza local para Windows 10 y 11 x64. Versión preliminar 0.5.1 en C# y WPF. Sin cuentas, anuncios, pagos, rastreo, servicios en segundo plano ni registros propios. Brisa no hace solicitudes de red. Windows y los desinstaladores tienen sus propias políticas de diagnóstico.
+Limpieza local para Windows 10 y 11 x64. Versión preliminar 0.5.2 en C# y WPF. Sin cuentas, anuncios, pagos, rastreo, servicios en segundo plano ni registros propios. Brisa no hace solicitudes de red. Windows y los desinstaladores tienen sus propias políticas de diagnóstico.
+
+## Seguridad · 0.5.2
+
+Cada inicio está en **Solo lectura**. Se puede analizar y revisar resultados sin habilitar cambios. Para modificar el equipo usá **Habilitar cambios** en la esquina superior y confirmá la acción individual. Volvé a bloquear al terminar. La limpieza omite archivos cuyo registro de cambios haya variado desde el análisis. Consultá el [alcance de la revisión](docs/Seguridad-0.5.2.md) antes de usar la versión preliminar.
 
 ## Íconos · 0.5.1
 
@@ -67,7 +71,7 @@ Compila la app, prueba el motor en una carpeta temporal aislada y carga la inter
 
 ## Cambios de 0.1.1
 
-Se recomienda reemplazar la versión 0.1.0. La limpieza verifica la identidad del archivo con el volumen y el índice de archivo antes de marcarlo para borrar. No detecta una reescritura en el mismo archivo que conserve también su tamaño y fecha. La vista previa es por categoría y el tamaño mostrado es una estimación.
+Se recomienda reemplazar la versión 0.1.0. La limpieza verifica la identidad del archivo con el volumen y el índice de archivo antes de marcarlo para borrar. Desde 0.5.2 se contrasta también el momento del último cambio de metadatos. La vista previa es por categoría y el tamaño mostrado es una estimación.
 
 Cancelar interrumpe el análisis o detiene la limpieza entre archivos. Los archivos eliminados antes de cancelar no se recuperan. Al cancelar hay que volver a analizar. El inventario de programas se lee en segundo plano.
 
