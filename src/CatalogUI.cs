@@ -16,13 +16,14 @@ namespace Brisa {
         bool uninstalling;
         string packages="Consultando paquetes…";
         void InitApps() {
-            NameColumn(List,"Aplicación",2.4);
-            Column(List,"Tamaño","Size",111,"Bytes");
+            NameColumn(List,"Aplicación",3.5);
+            List.Columns[0].MinWidth=235;
+            Column(List,"Tamaño","Size",98,"Bytes");
             Column(List,"Editor","Vendor",-1.6);
-            List.Columns[2].MinWidth=124;
-            Column(List,"Versión","Version",110);
-            Column(List,"Tipo","Kind",99);
-            Column(List,"Instalada","Date",116);
+            List.Columns[2].MinWidth=112;
+            Column(List,"Versión","Version",98);
+            Column(List,"Tipo","Kind",90);
+            Column(List,"Instalada","Date",108);
             Btn("All").Click+=delegate { Open("appsfeatures"); };
             Btn("RefreshApps").Click+=delegate { RefreshPrograms(++generation); };
             Btn("Leftovers").Click+=delegate { ReviewFolders(); };
