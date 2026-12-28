@@ -40,8 +40,8 @@ namespace Brisa {
             app.Run(ui.window);
         }
         void Setup() {
-            window.MaxHeight=SystemParameters.WorkArea.Height;
-            window.MaxWidth=SystemParameters.WorkArea.Width;
+            window.Height=Math.Min(window.Height,SystemParameters.WorkArea.Height);
+            window.Width=Math.Min(window.Width,SystemParameters.WorkArea.Width);
             Btn("Cancel").Click+=delegate {
                 if (cancel!=null) cancel.Cancel();
                 Btn("Cancel").IsEnabled=false;

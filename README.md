@@ -3,7 +3,7 @@ Brisa es una app generada 100% por IA que le permite al usuario optimizar el ren
 
 ## Estado actual
 
-Limpieza local para Windows 10 y 11 x64. Versión preliminar 0.1.0 en C# y WPF. Sin cuentas, anuncios, pagos, rastreo, servicios en segundo plano ni registros propios. Brisa no hace solicitudes de red. Windows y los desinstaladores tienen sus propias políticas de diagnóstico.
+Limpieza local para Windows 10 y 11 x64. Versión preliminar 0.1.1 en C# y WPF. Sin cuentas, anuncios, pagos, rastreo, servicios en segundo plano ni registros propios. Brisa no hace solicitudes de red. Windows y los desinstaladores tienen sus propias políticas de diagnóstico.
 
 ## Primer uso
 
@@ -15,8 +15,8 @@ Limpieza local para Windows 10 y 11 x64. Versión preliminar 0.1.0 en C# y WPF. 
 ## Alcance
 
 - Temporales en %LOCALAPPDATA%\Temp de más de siete días. Pueden incluir recuperaciones de documentos. Revisalos con especial cuidado.
-- Cachés de más de 24 horas en D3DSCache, Chrome y Edge (Cache_Data, Code Cache, GPUCache en perfiles Default y Profile), Firefox (cache2\entries). Los navegadores abiertos al iniciar la limpieza se omiten. Al reconstruir la caché puede haber demoras.
-- El tamaño es lógico. La limpieza confirmada es permanente, sin Papelera. Se omiten rutas inaccesibles, archivos bloqueados, enlaces, archivos con varios vínculos y cambios detectados en tamaño o fecha. Los perfiles redirigidos y rutas largas pueden quedar fuera. No se buscan contraseñas, cookies, historial ni documentos fuera de esas carpetas.
+- Cachés de más de 24 horas en D3DSCache, Chrome y Edge (Cache_Data, Code Cache, GPUCache en perfiles Default y Profile), Firefox (cache2\entries). Brisa vuelve a consultar los procesos del navegador durante la limpieza. Cerrá el navegador y evitá abrirlo hasta terminar. Al reconstruir la caché puede haber demoras.
+- El tamaño es lógico. La limpieza confirmada es permanente, sin Papelera. Se omiten rutas inaccesibles, archivos bloqueados, enlaces, archivos con varios vínculos y cambios detectados en identidad, tamaño o fecha. Los perfiles redirigidos y rutas largas pueden quedar fuera. No se buscan contraseñas, cookies, historial ni documentos fuera de esas carpetas.
 - Privacidad abre Configuración para que el usuario administre los datos opcionales y su eliminación. No modifica directivas, servicios, Defender ni Windows Update. [Información de Microsoft](https://support.microsoft.com/es-es/windows/privacy/diagnostics-feedback-and-privacy-in-windows).
 - Aplicaciones lee el inventario clásico del Registro. Para MSI de equipo con GUID válido inicia msiexec con confirmación. En otros casos copia el nombre al portapapeles al pulsar el botón y abre Aplicaciones instaladas. Volvé a entrar a la sección para actualizar. El inventario puede ser parcial.
 
@@ -27,3 +27,11 @@ Ejecutá desde cmd en Windows x64:
     Iniciar.cmd test
 
 Compila la app, prueba el motor en una carpeta temporal aislada y carga la interfaz sin iniciar una limpieza real. Antes de usar con datos importantes, validá en un perfil de prueba la cancelación, el listado de archivos, las páginas de Configuración y la desinstalación de una app descartable. Para quitar Brisa, cerrala y borrá su carpeta.
+
+## Cambios de 0.1.1
+
+Se recomienda reemplazar la versión 0.1.0. La limpieza verifica la identidad del archivo con el volumen y el índice de archivo antes de marcarlo para borrar. No detecta una reescritura en el mismo archivo que conserve también su tamaño y fecha. La vista previa es por categoría y el tamaño mostrado es una estimación.
+
+Cancelar interrumpe el análisis o detiene la limpieza entre archivos. Los archivos eliminados antes de cancelar no se recuperan. Al cancelar hay que volver a analizar. El inventario de programas se lee en segundo plano.
+
+Las pruebas automáticas usan carpetas descartables y perfiles simulados. Cubren exclusiones, tiempos, archivos bloqueados, sustitución después de analizar, enlaces físicos, lectura de mil archivos, cancelación y estados básicos WPF. No ejecutan un desinstalador ni modifican preferencias de Windows.

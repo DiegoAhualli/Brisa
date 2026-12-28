@@ -1,16 +1,77 @@
 using System;
 using System.IO;
 using Brisa;
+using System.Threading;
+using System.Runtime.InteropServices;
+using System.Linq;
 class Tests {
     static void Check(bool ok,string message) {
         Console.WriteLine((ok ? "PASS " : "FAIL ")+message);
         if(!ok) Environment.ExitCode=1;
+    }
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode)]
+    static extern bool CreateHardLink(string path,string existing,IntPtr attributes);
+    static string Sample(string anchor, string relative, int age) {
+        string path=Path.Combine(anchor,relative);
+        Directory.CreateDirectory(Path.GetDirectoryName(path));
+        File.WriteAllText(path,"sample");
+        File.SetLastWriteTimeUtc(path,DateTime.UtcNow.AddDays(-age));
+        return path;
+    }
+    static void BrowserTests(string anchor) {
+        string[] allowed={
+            @"Google\Chrome\User Data\Default\Cache\Cache_Data\old",
+            @"Google\Chrome\User Data\Profile 2\GPUCache\old",
+            @"Microsoft\Edge\User Data\Profile 1\Code Cache\js\old",
+            @"Mozilla\Firefox\Profiles\usuario.default\cache2\entries\old",
+            @"D3DSCache\archivo con ñ.tmp",
+            @"Temp\nested\older"
+        };
+        foreach(string file in allowed) Sample(anchor,file,9);
+        string[] protectedFiles={
+            @"Google\Chrome\User Data\Default\Cookies",
+            @"Google\Chrome\User Data\Default\History",
+            @"Google\Chrome\User Data\Profile backup\GPUCache\old",
+            @"Microsoft\Edge\User Data\Default\Login Data",
+            @"Mozilla\Firefox\Profiles\usuario.default\cookies.sqlite",
+            @"Downloads\keep.txt"
+        };
+        foreach(string file in protectedFiles) Sample(anchor,file,12);
+        Sample(anchor,@"Temp\young",6);
+        Sample(anchor,@"D3DSCache\new",0);
+        var linked=Sample(anchor,@"Temp\linked",12);
+        Check(CreateHardLink(Path.Combine(anchor,"other"),linked,IntPtr.Zero),"create hardlink");
+        var scan=Cleaner.AnalyzeProfile(anchor,CancellationToken.None);
+        Check(scan.Files.Count==allowed.Length,"exact count");
+        foreach(string file in allowed)
+            Check(scan.Files.Any(f=>f.FileName==Path.Combine(anchor,file)),"include "+file);
+        Check(!scan.Files.Any(f=>f.FileName==linked),"skip hardlink");
+        var cancelled=new CancellationToken(true);
+        try { Cleaner.AnalyzeProfile(anchor,cancelled); Check(false,"cancel scan"); }
+        catch(OperationCanceledException) { Check(true,"cancel scan"); }
+        Check(Cleaner.Clean(scan.Files,cancelled)==0,"cancel clean");
+        foreach(var entry in scan.Files) Check(Cleaner.Remove(entry,anchor),"remove "+entry.Group);
+        foreach(string file in protectedFiles)
+            Check(File.Exists(Path.Combine(anchor,file)),"preserve "+file);
+        Check(File.Exists(linked),"linked file survives");
+        var many=Path.Combine(anchor,"Temp","many");
+        for(int i=0;i<1000;i++) Sample(many,i+".tmp",10);
+        var batch=Cleaner.AnalyzeProfile(anchor,CancellationToken.None);
+        Check(batch.Files.Count==1000,"1000-file scan");
+        var f0=batch.Files[0];
+        File.Delete(f0.FileName);
+        Check(!Cleaner.Remove(f0,anchor),"already removed");
+        var f1=batch.Files[1];
+        File.SetAttributes(f1.FileName,FileAttributes.ReadOnly);
+        try { Check(!Cleaner.Remove(f1,anchor),"read only after preview"); }
+        finally { File.SetAttributes(f1.FileName,FileAttributes.Normal); }
     }
     static void Main() {
         var anchor=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
         var root=Path.Combine(anchor,"Temp");
         Directory.CreateDirectory(root);
         try {
+            BrowserTests(Path.Combine(anchor,"Perfil de prueba"));
             var now=DateTime.UtcNow;
             var cutoff=now.AddDays(-7);
             Check(!Cleaner.Inside(root+"2\\a",root),"prefijo");

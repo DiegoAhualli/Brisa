@@ -88,26 +88,29 @@ namespace Brisa {
             }
         }
         internal static Scan Analyze(CancellationToken token) {
+            return AnalyzeProfile(Local,token);
+        }
+        internal static Scan AnalyzeProfile(string location, CancellationToken token) {
             token.ThrowIfCancellationRequested();
-            if (String.IsNullOrWhiteSpace(Local) || Path.GetPathRoot(Local).Length != 3)
+            if (String.IsNullOrWhiteSpace(location) || Path.GetPathRoot(location).Length != 3)
                 throw new IOException("Se necesita un perfil local.");
             var result = new Scan();
             var now = DateTime.UtcNow;
-            Collect(result, Local, Path.Combine(Local,"Temp"), Groups[0], null, now.AddDays(-7),token);
-            Collect(result, Local, Path.Combine(Local,"D3DSCache"), Groups[1], null, now.AddDays(-1),token);
+            Collect(result, location, Path.Combine(location,"Temp"), Groups[0], null, now.AddDays(-7),token);
+            Collect(result, location, Path.Combine(location,"D3DSCache"), Groups[1], null, now.AddDays(-1),token);
             string[] profiles = { @"Google\Chrome\User Data", @"Microsoft\Edge\User Data", @"Mozilla\Firefox\Profiles" };
             string[] names = { "chrome", "msedge", "firefox" };
             for (int i=0; i<profiles.Length; i++) {
-                var parent = Path.Combine(Local, profiles[i]);
+                var parent = Path.Combine(location, profiles[i]);
                 try {
-                    if (!Directory.Exists(parent) || !Ordinary(parent, Local)) continue;
+                    if (!Directory.Exists(parent) || !Ordinary(parent, location)) continue;
                     foreach (var profile in Directory.GetDirectories(parent)) {
                         var name = Path.GetFileName(profile);
                         if (i!=2 && name!="Default" && !System.Text.RegularExpressions.Regex.IsMatch(name,@"^Profile [0-9]+$")) continue;
-                        if (!Ordinary(profile, Local)) { result.Skipped++; continue; }
+                        if (!Ordinary(profile, location)) { result.Skipped++; continue; }
                         var dirs = i==2 ? new[]{@"cache2\entries"} : new[]{@"Cache\Cache_Data","Code Cache","GPUCache"};
                         foreach (string sub in dirs)
-                            Collect(result, Local, Path.Combine(profile,sub), Groups[i+2], names[i], now.AddDays(-1),token);
+                            Collect(result, location, Path.Combine(profile,sub), Groups[i+2], names[i], now.AddDays(-1),token);
                     }
                 } catch (Exception ex) { if (!Recoverable(ex)) throw; result.Skipped++; }
             }
