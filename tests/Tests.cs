@@ -3,7 +3,8 @@ using System.IO;
 using Brisa;
 class Tests {
     static void Check(bool ok,string message) {
-        if(!ok) throw new Exception(message);
+        Console.WriteLine((ok ? "PASS " : "FAIL ")+message);
+        if(!ok) Environment.ExitCode=1;
     }
     static void Main() {
         var anchor=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
@@ -34,7 +35,18 @@ class Tests {
                 Check(!Cleaner.Remove(scan.Files[0],anchor),"bloqueado");
             Check(Cleaner.Remove(scan.Files[0],anchor),"borrado");
             Check(!File.Exists(old) && File.Exists(recent),"alcance");
-            Console.WriteLine("OK");
+            Check(!Cleaner.Inside(Path.Combine(root,@"..\outside"),root),"parent traversal");
+            Check(!Cleaner.Inside(Path.Combine(root,"file:stream"),root),"alternate stream");
+            File.WriteAllText(old,"a");
+            File.SetLastWriteTimeUtc(old,now.AddDays(-9));
+            scan=new Scan();
+            Cleaner.Collect(scan,anchor,root,Cleaner.Groups[0],null,cutoff);
+            var original=scan.Files[0];
+            File.Move(old,old+".saved");
+            File.WriteAllText(old,"z");
+            File.SetLastWriteTimeUtc(old,original.Modified);
+            Check(!Cleaner.Remove(original,anchor) && File.Exists(old),"replacement with same size and timestamp");
+            Check(File.Exists(old+".saved"),"preserve original after rename");
         } finally { Directory.Delete(anchor,true); }
     }
 }
