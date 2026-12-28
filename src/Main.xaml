@@ -52,6 +52,7 @@
     <DataTrigger Binding="{Binding Icon}" Value="{x:Null}"><Setter TargetName="Badge" Property="Visibility" Value="Visible"/></DataTrigger>
     <DataTrigger Binding="{Binding Name}" Value="Brisa"><Setter TargetName="BrisaLogo" Property="Visibility" Value="Visible"/><Setter TargetName="Logo" Property="Visibility" Value="Collapsed"/><Setter TargetName="Badge" Property="Visibility" Value="Collapsed"/></DataTrigger>
    </DataTemplate.Triggers>
+  </DataTemplate>
  </Window.Resources>
  <DockPanel Background="#F1F5F8">
   <Border DockPanel.Dock="Left" Width="210" Background="#0D2434" Padding="18,32">
