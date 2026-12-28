@@ -34,9 +34,10 @@ namespace Brisa {
             pollId++;
             snapshot=new List<TaskRow>();
             var names=new[]{"Editor de video","Navegador","Biblioteca de música","Explorador","Terminal","Brisa","Calculadora","Fotos","Notas"};
-            for(int i=0;i<names.Length;i++) snapshot.Add(new TaskRow { Name=names[i],Id=3000+i*42,Cpu=24.0/(1+i*2),Bytes=(1600L<<20)/(i+1),Scope=i==5 ? "Solo lectura":"Aplicación" });
+            for(int i=0;i<names.Length;i++) snapshot.Add(new TaskRow { Name=names[i],Id=3000+i*42,Cpu=24.0/(1+i*2),Bytes=(1600L<<20)/(i+1),Scope=i==5 ? "Solo lectura":"Aplicación",Allowed=i!=5 });
             DisplayTasks();
             Label("TaskNote").Text="Simulación con datos de prueba";
+            GridBy("Tasks").SelectedIndex=0;
             Capture("Procesos");
             Page(5);
             bootId++;

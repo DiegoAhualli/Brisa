@@ -232,7 +232,25 @@ namespace Brisa {
             if (Btn("Delete").IsEnabled || Btn("Review").IsEnabled || Selected().Count!=0) throw new Exception("reset");
             Page(1);
             if (!Find<UIElement>("Options").IsVisible) throw new Exception("privacy");
-            programs.Add(new ProgramInfo {Name="Prueba"});
+            if(Find<StackPanel>("Settings").Children.Count<10) throw new Exception("privacy panels");
+            Page(4);
+            Btn("Freeze").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if(taskClock.IsEnabled) throw new Exception("task pause");
+            snapshot=new List<TaskRow> {new TaskRow { Id=456,Name="Demo",Scope="Solo lectura",Bytes=1024 },new TaskRow {Id=101,Name="Segundo",Bytes=42}};
+            Find<TextBox>("TaskSearch").Text="456";
+            if(GridBy("Tasks").Items.Count!=1) throw new Exception("PID search");
+            GridBy("Tasks").SelectedIndex=0;
+            if(Btn("KillTask").IsEnabled || Btn("CloseTask").IsEnabled) throw new Exception("protected action");
+            Page(5);
+            bootId++;
+            GridBy("BootList").ItemsSource=new[]{new BootRow{Name="Registro"},new BootRow{Name="Atajo",Link="Demo.lnk"}};
+            GridBy("BootList").SelectedIndex=0;
+            if(Btn("ToggleBoot").IsEnabled) throw new Exception("read-only boot item");
+            GridBy("BootList").SelectedIndex=1;
+            if(!Btn("ToggleBoot").IsEnabled) throw new Exception("shortcut action");
+            Page(2);
+            generation++;
+            programs.Add(new ProgramInfo {Name="Prueba",Kind="MSI"});
             programs.Add(new ProgramInfo {Name="Otro"});
             Find<TextBox>("Filter").Text="PRUE";
             if (List.Items.Count!=1) throw new Exception("filter");
@@ -240,6 +258,12 @@ namespace Brisa {
             if(!Btn("Uninstall").IsEnabled) throw new Exception("uninstall");
             List.SelectedIndex=-1;
             if(Btn("Uninstall").IsEnabled) throw new Exception("deselect");
+            Find<TextBox>("Filter").Text="";
+            List.SelectAll();
+            if(List.SelectedItems.Count!=2) throw new Exception("batch selection");
+            Find<ComboBox>("TypeFilter").SelectedIndex=2;
+            if(List.Items.Count!=1 || List.SelectedItems.Count!=1) throw new Exception("filter selection");
+            Console.WriteLine("PASS WPF navigation, filters, protection and selection");
             window.Close();
         }
     }

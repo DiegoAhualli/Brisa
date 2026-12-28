@@ -89,7 +89,7 @@ namespace Brisa {
                 if(end<1) return "—";
                 string f=s.StartsWith("\"") ? s.Substring(1,end-1) : s.Substring(0,end+4);
                 if(f.Length>3 && f[1]==':' && f[2]=='\\' && Path.GetFullPath(f)==f &&
-                   new DriveInfo(Path.GetPathRoot(f)).DriveType==DriveType.Fixed && File.Exists(f))
+                   ProgramInfo.SafeIcon(f)!=null)
                     return FileVersionInfo.GetVersionInfo(f).CompanyName ?? "—";
             } catch(Exception) {}
             return "—";
@@ -118,6 +118,7 @@ namespace Brisa {
             }
             foreach(var dir in new[]{Personal,Backup,Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup)}) {
                 if(!Directory.Exists(dir)) continue;
+                try { CheckFolder(dir); } catch(Exception) { continue; }
                 try {
                     foreach(var f in Directory.GetFiles(dir,"*.lnk")) {
                         var name=Path.GetFileName(f);

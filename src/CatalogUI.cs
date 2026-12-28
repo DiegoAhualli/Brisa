@@ -107,6 +107,7 @@ namespace Brisa {
             var queue=List.SelectedItems.Cast<ProgramInfo>().ToList();
             if(queue.Count==0) return;
             uninstalling=true;
+            Btn("Leftovers").IsEnabled=false;
             Btn("Uninstall").IsEnabled=false;
             Btn("RefreshApps").IsEnabled=false;
             int ok=0,manual=0,failed=0,index=0;
@@ -145,12 +146,17 @@ namespace Brisa {
                 uninstalling=false;
                 if(!closed) {
                     Btn("RefreshApps").IsEnabled=true;
+                    Btn("Leftovers").IsEnabled=true;
                     Label("AppNote").Text=ok+" MSI completados · "+manual+" derivados a Windows sin verificar · "+failed+" cancelados o con error.";
                     RefreshPrograms(++generation);
                 }
             }
         }
         void ReviewFolders() {
+            if(packages.Contains("…")) {
+                MessageBox.Show(window,"Esperá a que termine de cargar la lista de aplicaciones.","Brisa");
+                return;
+            }
             var matches=new List<string>();
             foreach(var name in reviewed) {
                 if(programs.Any(p=>String.Equals(p.Name,name,StringComparison.OrdinalIgnoreCase))) continue;

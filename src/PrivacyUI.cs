@@ -13,7 +13,7 @@ namespace Brisa {
             refresh.Click+=delegate { ShowPrivacy(); };
             DockPanel.SetDock(refresh,Dock.Right);
             top.Children.Add(refresh);
-            top.Children.Add(new TextBlock { Text="Preferencias locales del usuario. Podés restaurar cambios durante esta sesión. Las directivas del equipo pueden prevalecer.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,18,0),VerticalAlignment=VerticalAlignment.Center });
+            top.Children.Add(new TextBlock { Text="Podés restaurar los cambios durante esta sesión. «Sin verificar» indica que Brisa no pudo leer un valor local. Revisalo en Windows.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,18,0),VerticalAlignment=VerticalAlignment.Center });
             rows.Children.Add(top);
             foreach(var pref in preferences) {
                 string state;
