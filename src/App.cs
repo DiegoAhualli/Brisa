@@ -13,8 +13,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Brisa")]
 [assembly: AssemblyProduct("Brisa")]
-[assembly: AssemblyVersion("0.2.0.0")]
-[assembly: AssemblyFileVersion("0.2.0.0")]
+[assembly: AssemblyVersion("0.3.0.0")]
+[assembly: AssemblyFileVersion("0.3.0.0")]
 
 namespace Brisa {
     partial class App {
@@ -97,17 +97,19 @@ namespace Brisa {
                     } else { Clipboard.SetText(p.Name); Open("appsfeatures"); }
                 } catch (Exception ex) { Error(ex); }
             };
+            InitActivity();
             InitDashboard();
             Draw(false);
             window.Loaded+=delegate { Page(3); };
         }
         void Page(int index) {
-            string[] pages={"Main","Options","Apps","Dashboard"}, buttons={"Home","Privacy","Programs","Overview"};
+            string[] pages={"Main","Options","Apps","Dashboard","TaskPage","BootPage"}, buttons={"Home","Privacy","Programs","Overview","ProcessNav","BootNav"};
             for(int i=0;i<pages.Length;i++) {
                 Find<UIElement>(pages[i]).Visibility=i==index ? Visibility.Visible : Visibility.Collapsed;
                 Btn(buttons[i]).Background=i==index ? ColorOf("#295063") : Brushes.Transparent;
             }
-            Label("TitleText").Text=new[]{"Limpieza","Privacidad y sistema","Aplicaciones","Resumen"}[index];
+            Label("TitleText").Text=new[]{"Limpieza","Privacidad y sistema","Aplicaciones","Resumen","Procesos","Arranque"}[index];
+            ActivityPage(index);
             onDashboard=index==3;
             SyncTimer();
             if(index==2) {
@@ -227,7 +229,7 @@ namespace Brisa {
             Label("Total").Text="—";
         }
         void SetBusy(bool value) {
-            foreach(var name in new[]{"Home","Privacy","Programs","Overview","Analyze"}) Btn(name).IsEnabled=!value;
+            foreach(var name in new[]{"Home","Privacy","Programs","Overview","ProcessNav","BootNav","Analyze"}) Btn(name).IsEnabled=!value;
             Find<StackPanel>("Rows").IsEnabled=!value;
             Btn("Cancel").Visibility=value ? Visibility.Visible : Visibility.Collapsed;
             Btn("Cancel").IsEnabled=value;

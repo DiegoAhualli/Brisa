@@ -8,7 +8,7 @@ set "extra="
 set "kind=winexe"
 if /i "%~1"=="test" set "kind=exe"
 if /i "%~1"=="test" set "extra=tests\Preview.cs"
-"%fx%\csc.exe" /nologo /codepage:65001 /platform:x64 /target:%kind% /optimize+ /out:bin\Brisa.exe /resource:src\Main.xaml,Main.xaml /r:"%fx%\WPF\PresentationCore.dll" /r:"%fx%\WPF\PresentationFramework.dll" /r:"%fx%\WPF\WindowsBase.dll" /r:"%fx%\System.Xaml.dll" src\App.cs src\Dashboard.cs %extra% src\Cleaner.cs src\Metrics.cs /r:System.Management.dll
+"%fx%\csc.exe" /nologo /codepage:65001 /platform:x64 /target:%kind% /optimize+ /out:bin\Brisa.exe /resource:src\Main.xaml,Main.xaml /r:"%fx%\WPF\PresentationCore.dll" /r:"%fx%\WPF\PresentationFramework.dll" /r:"%fx%\WPF\WindowsBase.dll" /r:"%fx%\System.Xaml.dll" src\App.cs src\Dashboard.cs src\ActivityUI.cs %extra% src\Cleaner.cs src\Metrics.cs src\Activity.cs /r:System.Management.dll
 if errorlevel 1 goto fail
 if /i "%~1"=="test" goto test
 if /i "%~1"=="build" (
@@ -19,7 +19,7 @@ start "" "%CD%\bin\Brisa.exe"
 popd
 exit /b 0
 :test
-"%fx%\csc.exe" /nologo /codepage:65001 /platform:x64 /out:bin\Tests.exe tests\Tests.cs src\Cleaner.cs src\Metrics.cs /r:System.Management.dll
+"%fx%\csc.exe" /nologo /codepage:65001 /platform:x64 /out:bin\Tests.exe tests\Tests.cs src\Cleaner.cs src\Metrics.cs src\Activity.cs /r:System.Management.dll
 if errorlevel 1 goto fail
 bin\Tests.exe || goto fail
 bin\Brisa.exe --test-ui

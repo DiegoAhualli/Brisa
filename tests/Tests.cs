@@ -94,6 +94,26 @@ class Tests {
             Check(Metrics.WindowsName().Length>0 && Metrics.CpuName().Length>0,"system info");
             var gpu=Metrics.Gpu();
             Check(!gpu.HasValue || (gpu>=0 && gpu<=100),"gpu optional");
+            Check(TaskRow.Load(20,100,2)==10,"process normalized CPU");
+            Check(TaskRow.Load(-1,100,2)==null,"counter reset");
+            var row=new TaskRow { Id=3,Born=300,FilePath="test",Allowed=true };
+            Check(!row.Matches(3,301,"test"),"recycled PID");
+            row.Allowed=false;
+            Check(!row.Matches(3,300,"test"),"protected row");
+            var processes=TaskRow.Read(new System.Collections.Generic.List<TaskRow>());
+            Check(processes.Any(t=>t.Id==System.Diagnostics.Process.GetCurrentProcess().Id && !t.Allowed),"own process protected");
+            Check(BootRow.Status(null)=="Sin verificar" && BootRow.Status(BitConverter.GetBytes(3))=="Deshabilitado","startup state");
+            var startup=Path.Combine(anchor,"FakeStart");
+            var backup=Path.Combine(anchor,"Disabled");
+            var shortcut=Sample(startup,"Demo.lnk",1);
+            BootRow.Move(startup,backup,"Demo.lnk",false);
+            Check(!File.Exists(shortcut),"pause synthetic shortcut");
+            File.WriteAllText(shortcut,"different");
+            try { BootRow.Move(startup,backup,"Demo.lnk",true); Check(false,"collision"); }
+            catch(IOException) { Check(File.ReadAllText(shortcut)=="different","no overwrite"); }
+            File.Delete(shortcut);
+            BootRow.Move(startup,backup,"Demo.lnk",true);
+            Check(File.Exists(shortcut),"restore synthetic shortcut");
             BrowserTests(Path.Combine(anchor,"Perfil de prueba"));
             var now=DateTime.UtcNow;
             var cutoff=now.AddDays(-7);
