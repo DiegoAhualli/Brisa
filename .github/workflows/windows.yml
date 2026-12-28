@@ -23,5 +23,5 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: Vista-Brisa
-          path: bin/Brisa-0.5.0-*.png
+          path: bin/Brisa-0.5.1-*.png
           if-no-files-found: error

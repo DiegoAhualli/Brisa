@@ -33,8 +33,13 @@ namespace Brisa {
             taskClock.Stop();
             pollId++;
             snapshot=new List<TaskRow>();
-            var names=new[]{"Editor de video","Navegador","Biblioteca de música","Explorador","Terminal","Brisa","Calculadora","Fotos","Notas"};
-            for(int i=0;i<names.Length;i++) snapshot.Add(new TaskRow { Name=names[i],Id=3000+i*42,Cpu=24.0/(1+i*2),Bytes=(1600L<<20)/(i+1),Scope=i==5 ? "Solo lectura":"Aplicación",Allowed=i!=5 });
+            var names=new[]{"Administrador de tareas","Bloc de notas","Configuración del sistema","Explorador","Símbolo del sistema","Brisa","PowerShell","Notas personales","Editor del Registro"};
+            string sys=Environment.SystemDirectory;
+            string windows=Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            var files=new[]{"Taskmgr.exe","notepad.exe","msconfig.exe",Path.Combine(windows,"explorer.exe"),"cmd.exe",null,@"WindowsPowerShell\v1.0\powershell.exe",null,Path.Combine(windows,"regedit.exe")};
+            var logos=Array.ConvertAll(files,f=>f==null ? null : FileIcon(Path.Combine(sys,f)));
+            if(Array.FindAll(logos,x=>x!=null).Length<3) throw new Exception("Missing system icons");
+            for(int i=0;i<names.Length;i++) snapshot.Add(new TaskRow { Name=names[i],Icon=logos[i],Id=3000+i*42,Cpu=24.0/(1+i*2),Bytes=(1600L<<20)/(i+1),Scope=i==5 ? "Solo lectura":"Aplicación",Allowed=i!=5 });
             DisplayTasks();
             Label("TaskNote").Text="Simulación con datos de prueba";
             GridBy("Tasks").SelectedIndex=0;
@@ -42,9 +47,9 @@ namespace Brisa {
             Page(5);
             bootId++;
             GridBy("BootList").ItemsSource=new List<BootRow> {
-                new BootRow { Name="Biblioteca de música",Source="Inicio personal",Vendor="—",State="En carpeta",Link="Demo.lnk" },
-                new BootRow { Name="Notas",Source="Inicio personal",Vendor="—",State="Pausado en Brisa",Link="Notas.lnk",Paused=true },
-                new BootRow { Name="Editor de video",Source="Usuario",Vendor="Estudio",State="Deshabilitado" }
+                new BootRow { Name=names[1],Icon=logos[1],Source="Inicio personal",Vendor="—",State="En carpeta",Link="Demo.lnk" },
+                new BootRow { Name=names[7],Source="Inicio personal",Vendor="—",State="Pausado en Brisa",Link="Notas.lnk",Paused=true },
+                new BootRow { Name=names[6],Icon=logos[6],Source="Usuario",Vendor="Estudio",State="Deshabilitado" }
             };
             GridBy("BootList").SelectedIndex=1;
             Label("BootNote").Text="Simulación con datos de prueba";
@@ -54,7 +59,7 @@ namespace Brisa {
             Page(2);
             generation++;
             programs=new List<ProgramInfo>();
-            for(int i=0;i<names.Length;i++) programs.Add(new ProgramInfo{Name=names[i],Kind=i%3==0 ? "MSI":i%3==1 ? "Escritorio":"Paquete",Vendor="Ejemplo",Bytes=(800L<<20)/(1+i),Date="2026-12-28",Version="1.0"});
+            for(int i=0;i<names.Length;i++) programs.Add(new ProgramInfo{Name=names[i],Icon=logos[i],Kind=i%3==0 ? "MSI":i%3==1 ? "Escritorio":"Paquete",Vendor="Ejemplo",Bytes=(800L<<20)/(1+i),Date="2026-12-28",Version="1.0"});
             packages="Datos simulados.";
             Filter();
             Capture("Aplicaciones");
@@ -68,7 +73,7 @@ namespace Brisa {
             bmp.Render(root);
             var png=new PngBitmapEncoder();
             png.Frames.Add(BitmapFrame.Create(bmp));
-            using(var f=File.Create(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Brisa-0.5.0-"+section+".png"))) png.Save(f);
+            using(var f=File.Create(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Brisa-0.5.1-"+section+".png"))) png.Save(f);
         }
     }
 }

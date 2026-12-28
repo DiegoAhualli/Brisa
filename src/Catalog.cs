@@ -6,16 +6,22 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 namespace Brisa {
-    internal sealed class ProgramInfo {
+    internal abstract class NamedItem {
         public object Icon {get;set;}
         public string Name {get;set;}
+        static readonly string[] Colors={"#117769","#405DB1","#864BA6","#AE5328","#316F92","#AD4368"};
+        public string Initial { get { return String.IsNullOrWhiteSpace(Name) ? "?" : StringInfo.GetNextTextElement(Name.Trim()).ToUpperInvariant(); } }
+        public string Tint { get { return Colors[(Name??"").Aggregate(0,(h,c)=>(h*31+c)%65536)%Colors.Length]; } }
+    }
+    internal sealed class ProgramInfo : NamedItem {
         public string Vendor {get;set;}
         public string Version {get;set;}
         public string Date {get;set;}
         public string Kind {get;set;}
         public long? Bytes {get;set;}
         public string Size {get {return Bytes.HasValue ? Cleaner.Format(Bytes.Value) : "—";}}
-        internal string Code,IconFile;
+        internal string Code,IconFile,PackageId;
+        internal int IconIndex;
         internal static string Product(string name,bool msi,bool machine) {
             Guid value;
             return machine && msi && Guid.TryParseExact(name,"B",out value) && value!=Guid.Empty ? value.ToString("B") : null;
@@ -33,11 +39,23 @@ namespace Brisa {
                 (Vendor??"").IndexOf(query,StringComparison.CurrentCultureIgnoreCase)>=0;
         }
         internal static string SafeIcon(string value) {
+            int index;
+            return SafeIcon(value,out index);
+        }
+        internal static string SafeIcon(string value,out int index) {
+            index=0;
             if(String.IsNullOrWhiteSpace(value)) return null;
             try {
-                int end=value.LastIndexOf(".exe",StringComparison.OrdinalIgnoreCase);
-                if(end<0) return null;
-                string path=value.Substring(0,end+4).TrimStart(' ','"');
+                string path=Environment.ExpandEnvironmentVariables(value.Trim());
+                int comma=path.LastIndexOf(',');
+                int resource;
+                if(comma>0 && Int32.TryParse(path.Substring(comma+1).Trim(),out resource)) {
+                    index=resource;
+                    path=path.Substring(0,comma).Trim();
+                }
+                path=path.Trim('"');
+                string ext=Path.GetExtension(path).ToLowerInvariant();
+                if(ext!=".exe" && ext!=".ico" && ext!=".dll") return null;
                 if(path.Length<4 || path[1]!=':' || path[2]!='\\' || path.IndexOf(':',2)>=0 || Path.GetFullPath(path)!=path ||
                    new DriveInfo(Path.GetPathRoot(path)).DriveType!=DriveType.Fixed) return null;
                 for(var d=new FileInfo(path).Directory;d!=null;d=d.Parent)
@@ -60,10 +78,12 @@ namespace Brisa {
                                     var name=item.GetValue("DisplayName") as string;
                                     if(String.IsNullOrWhiteSpace(name)) continue;
                                     bool msi=Equals(item.GetValue("WindowsInstaller"),1);
+                                    int index;
+                                    string iconFile=SafeIcon(item.GetValue("DisplayIcon") as string,out index);
                                     entries.Add(new ProgramInfo { Name=name.Trim(),Code=Product(id,msi,hive==RegistryHive.LocalMachine),
                                         Vendor=item.GetValue("Publisher") as string ?? "—",Version=item.GetValue("DisplayVersion") as string ?? "—",
                                         Date=Installed(item.GetValue("InstallDate") as string),Kind=msi ? "MSI":"Escritorio",
-                                        IconFile=SafeIcon(item.GetValue("DisplayIcon") as string),Bytes=Estimate(item.GetValue("EstimatedSize")) });
+                                        IconFile=iconFile,IconIndex=index,Bytes=Estimate(item.GetValue("EstimatedSize")) });
                                 }
                             } catch(UnauthorizedAccessException) {} catch(IOException) {} catch(System.Security.SecurityException) {}
                         }
@@ -90,7 +110,7 @@ namespace Brisa {
                         if(String.IsNullOrEmpty(family) || String.IsNullOrWhiteSpace(name)) continue;
                         string full=item.ExtendedProperty("System.AppUserModel.PackageFullName") as string;
                         string[] pieces=(full??"").Split('_');
-                        list.Add(new ProgramInfo { Name=name,Kind="Paquete",Vendor=item.ExtendedProperty("System.Company") as string ?? "—",
+                        list.Add(new ProgramInfo { Name=name,PackageId=item.Path as string,Kind="Paquete",Vendor=item.ExtendedProperty("System.Company") as string ?? "—",
                             Version=pieces.Length>1 ? pieces[1] : "—",Date="—" });
                     } catch(COMException) {} finally { Release(item); }
                 }

@@ -3,7 +3,11 @@ Brisa es una app generada 100% por IA que le permite al usuario optimizar el ren
 
 ## Estado actual
 
-Limpieza local para Windows 10 y 11 x64. Versión preliminar 0.5.0 en C# y WPF. Sin cuentas, anuncios, pagos, rastreo, servicios en segundo plano ni registros propios. Brisa no hace solicitudes de red. Windows y los desinstaladores tienen sus propias políticas de diagnóstico.
+Limpieza local para Windows 10 y 11 x64. Versión preliminar 0.5.1 en C# y WPF. Sin cuentas, anuncios, pagos, rastreo, servicios en segundo plano ni registros propios. Brisa no hace solicitudes de red. Windows y los desinstaladores tienen sus propias políticas de diagnóstico.
+
+## Íconos · 0.5.1
+
+Aplicaciones, Procesos y Arranque usan la misma columna de nombre e ícono. Brisa consulta recursos locales de Windows, ejecutables, accesos directos y aplicaciones empaquetadas. Cuando no hay una imagen disponible muestra una inicial de color. Las imágenes se conservan en memoria durante la sesión.
 
 ## Aplicaciones · 0.5.0
 

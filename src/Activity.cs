@@ -7,10 +7,8 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
 namespace Brisa {
-    internal sealed class TaskRow {
+    internal sealed class TaskRow : NamedItem {
         public int Id {get;set;}
-        public object Icon {get;set;}
-        public string Name {get;set;}
         public double? Cpu {get;set;}
         public long Bytes {get;set;}
         public string Memory {get {return Cleaner.Format(Bytes);}}
@@ -47,7 +45,7 @@ namespace Brisa {
                         TaskRow last;
                         if(prev.TryGetValue(item.Id,out last) && last.Stamp!=0 && last.Born==item.Born)
                             item.Cpu=Load(item.Time-last.Time,(long)((item.Stamp-last.Stamp)*(10000000.0/Stopwatch.Frequency)),Environment.ProcessorCount);
-                        if(p.SessionId==Session && p.MainWindowHandle!=IntPtr.Zero) {
+                        if(p.SessionId==Session) {
                             item.FilePath=p.MainModule.FileName;
                             item.Allowed=Desktop(p,item.FilePath);
                             if(item.Allowed) item.Scope="Aplicación";
@@ -72,27 +70,43 @@ namespace Brisa {
         }
     }
 
-    internal sealed class BootRow {
-        public string Name {get;set;}
+    internal sealed class BootRow : NamedItem {
         public string Source {get;set;}
         public string State {get;set;}
         public string Vendor {get;set;}
-        internal string Link;
+        internal string Link,IconFile;
         internal bool Paused;
         static string Personal {get {return Environment.GetFolderPath(Environment.SpecialFolder.Startup);}}
         static string Backup {get {return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Brisa","InicioPausado");}}
-        static string Publisher(string command) {
+        static string CommandFile(string command) {
             try {
-                if(String.IsNullOrWhiteSpace(command)) return "—";
+                if(String.IsNullOrWhiteSpace(command)) return null;
                 string s=Environment.ExpandEnvironmentVariables(command.Trim());
                 int end=s.StartsWith("\"") ? s.IndexOf('"',1) : s.IndexOf(".exe",StringComparison.OrdinalIgnoreCase);
-                if(end<1) return "—";
+                if(end<1) return null;
                 string f=s.StartsWith("\"") ? s.Substring(1,end-1) : s.Substring(0,end+4);
                 if(f.Length>3 && f[1]==':' && f[2]=='\\' && Path.GetFullPath(f)==f &&
                    ProgramInfo.SafeIcon(f)!=null)
-                    return FileVersionInfo.GetVersionInfo(f).CompanyName ?? "—";
+                    return f;
             } catch(Exception) {}
+            return null;
+        }
+        static string Publisher(string file) {
+            try { if(file!=null) return FileVersionInfo.GetVersionInfo(file).CompanyName ?? "—"; } catch(Exception) {}
             return "—";
+        }
+        static string ShortcutFile(string file) {
+            dynamic shell=null,link=null;
+            try {
+                if((File.GetAttributes(file)&(FileAttributes.ReparsePoint|FileAttributes.Offline))!=0) return null;
+                shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell",true));
+                link=shell.CreateShortcut(file);
+                return ProgramInfo.SafeIcon(link.TargetPath as string);
+            } catch(Exception) {return null;}
+            finally {
+                if(link!=null) Marshal.ReleaseComObject(link);
+                if(shell!=null) Marshal.ReleaseComObject(shell);
+            }
         }
         internal static string Status(byte[] data) {
             if(data==null || data.Length<4) return "Sin verificar";
@@ -110,9 +124,11 @@ namespace Brisa {
                     using(var key=hive.OpenSubKey(x86 ? @"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run" : BaseKey+"Run"))
                     using(var state=hive.OpenSubKey(BaseKey+@"Explorer\StartupApproved\"+(x86 ? "Run32":"Run"))) {
                         if(key==null) continue;
-                        foreach(var name in key.GetValueNames())
+                        foreach(var name in key.GetValueNames()) {
+                            var file=CommandFile(key.GetValue(name) as string);
                             rows.Add(new BootRow {Name=name,Source=user ? "Usuario" : x86 ? "Equipo · 32 bits":"Equipo",
-                                Vendor=Publisher(key.GetValue(name) as string),State=Status(state==null ? null : state.GetValue(name) as byte[])});
+                                Vendor=Publisher(file),IconFile=file,State=Status(state==null ? null : state.GetValue(name) as byte[])});
+                        }
                     }
                 } catch(UnauthorizedAccessException) {} catch(IOException) {} catch(System.Security.SecurityException) {}
             }
@@ -122,7 +138,8 @@ namespace Brisa {
                 try {
                     foreach(var f in Directory.GetFiles(dir,"*.lnk")) {
                         var name=Path.GetFileName(f);
-                        rows.Add(new BootRow { Name=Path.GetFileNameWithoutExtension(name),Vendor="—",Source=dir==Personal || dir==Backup ? "Inicio personal":"Inicio común",
+                        var file=ShortcutFile(f);
+                        rows.Add(new BootRow { Name=Path.GetFileNameWithoutExtension(name),IconFile=file,Vendor=Publisher(file),Source=dir==Personal || dir==Backup ? "Inicio personal":"Inicio común",
                             State=dir==Backup ? "Pausado en Brisa":"En carpeta",Paused=dir==Backup,Link=dir==Personal || dir==Backup ? name:null });
                     }
                 } catch(UnauthorizedAccessException) {} catch(IOException) {}

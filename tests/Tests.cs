@@ -140,6 +140,12 @@ class Tests {
             Check(ProgramInfo.SafeIcon(@"\\remote\file.exe")==null,"reject remote icon");
             Check(ProgramInfo.PossibleFolder(anchor,"..")==null && ProgramInfo.PossibleFolder(anchor,"FakeStart")==startup,"leftover exact path");
             Check(ProgramInfo.Read().All(x=>!String.IsNullOrWhiteSpace(x.Name)),"desktop inventory");
+            int resource;
+            string cmdPath=Path.Combine(Environment.SystemDirectory,"cmd.exe");
+            Check(ProgramInfo.SafeIcon("\""+cmdPath+"\",-12",out resource)==cmdPath && resource==-12,"indexed icon");
+            Check(ProgramInfo.SafeIcon(cmdPath+" /c run")==null,"skip command line");
+            Check(new BootRow{Name="  notas"}.Initial=="N" && new TaskRow{Name=" "}.Initial=="?","badge labels");
+            Check(new ProgramInfo{Name="Brisa"}.Tint==new BootRow{Name="Brisa"}.Tint,"consistent badge");
             BrowserTests(Path.Combine(anchor,"Perfil de prueba"));
             var now=DateTime.UtcNow;
             var cutoff=now.AddDays(-7);

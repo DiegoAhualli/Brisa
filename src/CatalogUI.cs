@@ -15,39 +15,11 @@ namespace Brisa {
         readonly HashSet<string> reviewed=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         bool uninstalling;
         string packages="Consultando paquetes…";
-        ImageSource FileIcon(string file) {
-            if(file==null) return null;
-            lock(icons) {
-                ImageSource cached;
-                if(icons.TryGetValue(file,out cached)) return cached;
-                if(icons.Count>=400) return null;
-                try {
-                    using(var ico=System.Drawing.Icon.ExtractAssociatedIcon(file)) {
-                        if(ico!=null) {
-                            cached=System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(ico.Handle,Int32Rect.Empty,
-                                System.Windows.Media.Imaging.BitmapSizeOptions.FromWidthAndHeight(20,20));
-                            cached.Freeze();
-                        }
-                    }
-                } catch(Exception) {cached=null;}
-                icons[file]=cached;
-                return cached;
-            }
-        }
-        static void IconColumn(DataGrid grid) {
-            var icon=new FrameworkElementFactory(typeof(Image));
-            icon.SetValue(FrameworkElement.WidthProperty,20.0);
-            icon.SetValue(FrameworkElement.HeightProperty,20.0);
-            icon.SetBinding(Image.SourceProperty,new Binding("Icon"));
-            grid.Columns.Add(new DataGridTemplateColumn { Width=34,CanUserSort=false,CellTemplate=new DataTemplate { VisualTree=icon } });
-        }
         void InitApps() {
-            IconColumn(List);
-            Column(List,"Aplicación","Name",-2.4);
-            List.Columns[1].MinWidth=156;
+            NameColumn(List,"Aplicación",2.4);
             Column(List,"Tamaño","Size",111,"Bytes");
             Column(List,"Editor","Vendor",-1.6);
-            List.Columns[3].MinWidth=124;
+            List.Columns[2].MinWidth=124;
             Column(List,"Versión","Version",110);
             Column(List,"Tipo","Kind",99);
             Column(List,"Instalada","Date",116);
@@ -71,7 +43,7 @@ namespace Brisa {
             try {
                 var result=await Task.Run(()=> {
                     var classic=ProgramInfo.Read();
-                    foreach(var p in classic) p.Icon=FileIcon(p.IconFile);
+                    foreach(var p in classic) p.Icon=FileIcon(p.IconFile,p.IconIndex);
                     return classic;
                 });
                 if(id!=generation || closed) return;
@@ -79,7 +51,11 @@ namespace Brisa {
                 packages="Buscando aplicaciones empaquetadas…";
                 Filter();
                 try {
-                    var extra=await Task.Run(()=>ProgramInfo.Packaged());
+                    var extra=await Task.Run(()=> {
+                        var data=ProgramInfo.Packaged();
+                        foreach(var p in data) p.Icon=FileIcon(p.PackageId,0,true);
+                        return data;
+                    });
                     if(id!=generation || closed) return;
                     programs.AddRange(extra);
                     packages=extra.Count==0 ? "Sin paquetes visibles. Consultá Windows para la lista completa." : "Incluye paquetes visibles en Inicio.";

@@ -33,14 +33,13 @@ namespace Brisa {
         }
         void InitActivity() {
             var table=GridBy("Tasks");
-            IconColumn(table);
-            Column(table,"Proceso","Name",-2);
+            NameColumn(table,"Proceso",2);
             Column(table,"PID","Id",82);
             Column(table,"CPU","Cpu",96,null,"{0:N1} %");
             Column(table,"RAM","Memory",112,"Bytes");
             Column(table,"Acceso","Scope",128);
             var boot=GridBy("BootList");
-            Column(boot,"Aplicación","Name",-2);
+            NameColumn(boot,"Aplicación",2);
             Column(boot,"Editor","Vendor",-1.5);
             Column(boot,"Origen","Source",142);
             Column(boot,"Estado","State",152);
@@ -99,7 +98,7 @@ namespace Brisa {
             try {
                 var next=await Task.Run(()=> {
                     var rows=TaskRow.Read(old);
-                    foreach(var t in rows) if(t.FilePath!=null) t.Icon=FileIcon(ProgramInfo.SafeIcon(t.FilePath));
+                    foreach(var t in rows) if(t.FilePath!=null) t.Icon=FileIcon(t.FilePath);
                     return rows;
                 });
                 if(id!=pollId) return;
@@ -146,7 +145,11 @@ namespace Brisa {
             GridBy("BootList").ItemsSource=null;
             Label("BootNote").Text="Leyendo entradas locales…";
             try {
-                var rows=await Task.Run(()=>BootRow.Read());
+                var rows=await Task.Run(()=> {
+                    var data=BootRow.Read();
+                    foreach(var row in data) row.Icon=FileIcon(row.IconFile);
+                    return data;
+                });
                 if(id!=bootId) return;
                 GridBy("BootList").ItemsSource=rows;
                 Label("BootNote").Text=rows.Count+" entradas visibles. «En carpeta» indica presencia, no confirma ejecución.";
