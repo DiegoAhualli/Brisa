@@ -24,7 +24,7 @@ if errorlevel 1 goto fail
 bin\Tests.exe || goto fail
 bin\Brisa.exe --test-ui
 if not "%errorlevel%"=="0" goto fail
-if defined BRISA_PREVIEW if not exist bin\Brisa-0.5.1-Resumen.png goto fail
+if defined BRISA_PREVIEW if not exist bin\Brisa-0.5.2-Resumen.png goto fail
 call "%~f0" build || goto fail
 start "" /wait "%CD%\bin\Brisa.exe" --test-ui
 if not "%errorlevel%"=="0" goto fail

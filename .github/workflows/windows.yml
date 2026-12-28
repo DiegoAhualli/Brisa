@@ -7,7 +7,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - name: Compilar y probar
@@ -15,13 +15,16 @@ jobs:
         env:
           BRISA_PREVIEW: "1"
         run: call Iniciar.cmd test
-      - uses: actions/upload-artifact@v6
+      - name: Verificar binario y observar TCP del panel
+        shell: pwsh
+        run: ./tests/VerifyBuild.ps1
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: Brisa-Windows-x64
           path: bin/Brisa.exe
           if-no-files-found: error
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: Vista-Brisa
-          path: bin/Brisa-0.5.1-*.png
+          path: bin/Brisa-0.5.2-*.png
           if-no-files-found: error

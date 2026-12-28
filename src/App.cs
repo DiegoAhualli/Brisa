@@ -13,8 +13,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Brisa")]
 [assembly: AssemblyProduct("Brisa")]
-[assembly: AssemblyVersion("0.5.1.0")]
-[assembly: AssemblyFileVersion("0.5.1.0")]
+[assembly: AssemblyVersion("0.5.2.0")]
+[assembly: AssemblyFileVersion("0.5.2.0")]
 
 namespace Brisa {
     partial class App {
@@ -53,7 +53,26 @@ namespace Brisa {
             }
             app.Run(ui.window);
         }
+        bool changes;
+        void AccessMode(bool enabled) {
+            changes=enabled;
+            Btn("Access").Content=changes ? "Cambios habilitados  ·  Bloquear" : "Solo lectura  ·  Habilitar cambios";
+            Btn("Access").Background=ColorOf(changes ? "#FFE5BF" : "#D7EFE9");
+            Btn("Access").ToolTip=changes ? "Volver al modo de solo lectura" : "Permitir cambios hasta cerrar o volver a bloquear";
+            Btn("Delete").IsEnabled=changes && Selected().Count>0;
+            var task=GridBy("Tasks").SelectedItem as TaskRow;
+            Btn("CloseTask").IsEnabled=Btn("KillTask").IsEnabled=changes && task!=null && task.Allowed;
+            var boot=GridBy("BootList").SelectedItem as BootRow;
+            Btn("ToggleBoot").IsEnabled=changes && boot!=null && boot.Link!=null;
+            Btn("Uninstall").IsEnabled=changes && List.SelectedItems.Count!=0 && !uninstalling;
+            if(Find<UIElement>("Options").IsVisible) ShowPrivacy();
+        }
         void Setup() {
+            Btn("Access").Click+=delegate {
+                if(busy || uninstalling) return;
+                if(changes) { AccessMode(false); return; }
+                if(Confirm("¿Permitir cambios durante esta sesión?\n\nPodrás limpiar archivos, cerrar aplicaciones, gestionar el arranque, ajustar preferencias y desinstalar. Cada acción requiere confirmación. El bloqueo no deshace cambios previos.")) AccessMode(true);
+            };
             window.Height=Math.Min(window.Height,SystemParameters.WorkArea.Height);
             window.Width=Math.Min(window.Width,SystemParameters.WorkArea.Width);
             Btn("Cancel").Click+=delegate {
@@ -80,6 +99,7 @@ namespace Brisa {
             InitActivity();
             InitDashboard();
             Draw(false);
+            AccessMode(false);
             window.Loaded+=delegate { Page(3); };
         }
         void Page(int index) {
@@ -149,7 +169,8 @@ namespace Brisa {
         void Update() {
             var files=Selected();
             Label("Total").Text=Cleaner.Format(files.Sum(f=>f.Length));
-            Btn("Review").IsEnabled=Btn("Delete").IsEnabled=files.Count>0;
+            Btn("Review").IsEnabled=files.Count>0;
+            Btn("Delete").IsEnabled=changes && files.Count>0;
         }
         bool Confirm(string message) {
             return MessageBox.Show(window,message,"Brisa",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes;
@@ -157,6 +178,7 @@ namespace Brisa {
         void Error(Exception ex) { MessageBox.Show(window,ex.Message,"Brisa",MessageBoxButton.OK,MessageBoxImage.Error); }
         async Task Run(bool clean) {
             var files=Selected();
+            if(busy || (clean && (uninstalling || !changes || files.Count==0))) return;
             if(clean && !Confirm("¿Borrar definitivamente "+files.Count+" archivos ("+Cleaner.Format(files.Sum(f=>f.Length))+")?\n\n"+String.Join(", ",files.Select(f=>f.Group).Distinct())+"\n\nNo pasan por la Papelera. Cerrá los navegadores antes de continuar.")) return;
             busy=true;
             cancel=new CancellationTokenSource();
@@ -196,6 +218,7 @@ namespace Brisa {
             Label("Total").Text="—";
         }
         void SetBusy(bool value) {
+            Btn("Access").IsEnabled=!value && !uninstalling;
             foreach(var name in new[]{"Home","Privacy","Programs","Overview","ProcessNav","BootNav","Analyze"}) Btn(name).IsEnabled=!value;
             Find<StackPanel>("Rows").IsEnabled=!value;
             Btn("Cancel").Visibility=value ? Visibility.Visible : Visibility.Collapsed;
@@ -224,7 +247,11 @@ namespace Brisa {
             checks[0].IsChecked=true;
             if (Selected().Count!=1 || !Btn("Review").IsEnabled || Label("Total").Text!=Cleaner.Format(1024)) throw new Exception("selection");
             checks[1].IsChecked=true;
+            if(changes || Btn("Delete").IsEnabled || !Btn("Review").IsEnabled) throw new Exception("read-only startup");
+            AccessMode(true);
             if (Selected().Count!=2 || !Btn("Delete").IsEnabled) throw new Exception("multiple selection");
+            AccessMode(false);
+            if(Btn("Delete").IsEnabled) throw new Exception("relock delete");
             SetBusy(true);
             if (Btn("Analyze").IsEnabled || !Btn("Cancel").IsVisible) throw new Exception("busy");
             SetBusy(false);
@@ -247,6 +274,8 @@ namespace Brisa {
             GridBy("BootList").SelectedIndex=0;
             if(Btn("ToggleBoot").IsEnabled) throw new Exception("read-only boot item");
             GridBy("BootList").SelectedIndex=1;
+            if(Btn("ToggleBoot").IsEnabled) throw new Exception("startup locked");
+            AccessMode(true);
             if(!Btn("ToggleBoot").IsEnabled) throw new Exception("shortcut action");
             Page(2);
             generation++;
@@ -256,6 +285,9 @@ namespace Brisa {
             if (List.Items.Count!=1) throw new Exception("filter");
             List.SelectedIndex=0;
             if(!Btn("Uninstall").IsEnabled) throw new Exception("uninstall");
+            AccessMode(false);
+            if(Btn("Uninstall").IsEnabled || Btn("ToggleBoot").IsEnabled) throw new Exception("relock changes");
+            Console.WriteLine("PASS default read-only, unlock and relock");
             List.SelectedIndex=-1;
             if(Btn("Uninstall").IsEnabled) throw new Exception("deselect");
             Find<TextBox>("Filter").Text="";

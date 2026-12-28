@@ -162,6 +162,13 @@ class Tests {
             Cleaner.Collect(scan,anchor,root,Cleaner.Groups[0],null,cutoff);
             Check(scan.Files.Count==1 && scan.Files[0].FileName==old,"seleccion");
             Check(File.Exists(old),"analisis sin borrado");
+            var snapshot=scan.Files[0];
+            Thread.Sleep(60);
+            File.WriteAllText(old,"z");
+            File.SetLastWriteTimeUtc(old,snapshot.Modified);
+            Check(!Cleaner.Remove(snapshot,anchor) && File.ReadAllText(old)=="z","same file rewritten and timestamp restored");
+            scan=new Scan();
+            Cleaner.Collect(scan,anchor,root,Cleaner.Groups[0],null,cutoff);
             File.AppendAllText(old,"c");
             Check(!Cleaner.Remove(scan.Files[0],anchor),"cambio");
             File.SetLastWriteTimeUtc(old,now.AddDays(-9));

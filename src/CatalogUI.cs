@@ -31,7 +31,7 @@ namespace Brisa {
             Find<ComboBox>("TypeFilter").SelectionChanged+=delegate { Filter(); };
             List.SelectionChanged+=delegate {
                 int n=List.SelectedItems.Count;
-                Btn("Uninstall").IsEnabled=n!=0 && !uninstalling;
+                Btn("Uninstall").IsEnabled=changes && n!=0 && !uninstalling;
                 Btn("Uninstall").Content=n>1 ? "Revisar "+n+" aplicaciones" : "Desinstalar";
             };
             Btn("Uninstall").Click+=async delegate { await UninstallQueue(); };
@@ -80,17 +80,18 @@ namespace Brisa {
             Label("Inventory").Text=rows.Count+" aplicaciones · Buscá nombre o editor. Tamaños estimados. "+packages;
         }
         async Task UninstallQueue() {
-            if(uninstalling) return;
+            if(!changes || busy || uninstalling) return;
             var queue=List.SelectedItems.Cast<ProgramInfo>().ToList();
             if(queue.Count==0) return;
             uninstalling=true;
+            Btn("Access").IsEnabled=false;
             Btn("Leftovers").IsEnabled=false;
             Btn("Uninstall").IsEnabled=false;
             Btn("RefreshApps").IsEnabled=false;
             int ok=0,manual=0,failed=0,index=0;
             try {
                 foreach(var p in queue) {
-                    if(closed) return;
+                    if(closed || !changes) return;
                     var choice=MessageBox.Show(window,p.Name+"   ·   "+p.Vendor+"   ·   "+p.Version+
                         (p.Code==null ? "\n\n¿Copiar el nombre al portapapeles y abrir Aplicaciones instaladas? Buscá y verificá la aplicación en Windows." :
                         "\n\n¿Iniciar Windows Installer? Comprobá el producto antes de confirmar. Podés perder datos de la aplicación.")+
@@ -122,6 +123,7 @@ namespace Brisa {
             } finally {
                 uninstalling=false;
                 if(!closed) {
+                    Btn("Access").IsEnabled=!busy;
                     Btn("RefreshApps").IsEnabled=true;
                     Btn("Leftovers").IsEnabled=true;
                     Label("AppNote").Text=ok+" MSI completados · "+manual+" derivados a Windows sin verificar · "+failed+" cancelados o con error.";

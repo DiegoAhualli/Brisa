@@ -52,7 +52,7 @@ namespace Brisa {
             Find<TextBox>("TaskSearch").TextChanged+=delegate { DisplayTasks(); };
             table.SelectionChanged+=delegate {
                 var row=table.SelectedItem as TaskRow;
-                Btn("CloseTask").IsEnabled=Btn("KillTask").IsEnabled=row!=null && row.Allowed;
+                Btn("CloseTask").IsEnabled=Btn("KillTask").IsEnabled=changes && row!=null && row.Allowed;
             };
             Btn("CloseTask").Click+=delegate { EndTask(false); };
             Btn("KillTask").Click+=delegate { EndTask(true); };
@@ -60,12 +60,12 @@ namespace Brisa {
             Btn("RefreshBoot").Click+=delegate { LoadBoot(); };
             boot.SelectionChanged+=delegate {
                 var row=boot.SelectedItem as BootRow;
-                Btn("ToggleBoot").IsEnabled=row!=null && row.Link!=null;
+                Btn("ToggleBoot").IsEnabled=changes && row!=null && row.Link!=null;
                 Btn("ToggleBoot").Content=row!=null && row.Paused ? "Restaurar al inicio" : "Pausar acceso directo";
             };
             Btn("ToggleBoot").Click+=delegate {
                 var row=boot.SelectedItem as BootRow;
-                if(row==null || row.Link==null || !Confirm((row.Paused ? "¿Volver a iniciar con Windows? " : "¿Mover a la carpeta de pausa de Brisa? ")+row.Link+"\n\nSe mueve solo el acceso directo de tu usuario.")) return;
+                if(!changes || row==null || row.Link==null || !Confirm((row.Paused ? "¿Volver a iniciar con Windows? " : "¿Mover a la carpeta de pausa de Brisa? ")+row.Link+"\n\nSe mueve solo el acceso directo de tu usuario.")) return;
                 try { row.Toggle(); LoadBoot(); } catch(Exception ex) { Error(ex); }
             };
         }
@@ -133,7 +133,7 @@ namespace Brisa {
         }
         void EndTask(bool force) {
             var item=GridBy("Tasks").SelectedItem as TaskRow;
-            if(item==null || !item.Allowed) return;
+            if(!changes || item==null || !item.Allowed) return;
             if(!Confirm((force ? "¿Forzar el cierre? Se perderán los cambios sin guardar." : "¿Solicitar el cierre de la aplicación?")+
                 "\n\n"+item.Name+" · PID "+item.Id+"\n"+item.FilePath)) return;
             try { Label("TaskNote").Text=item.Finish(force); }

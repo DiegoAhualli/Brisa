@@ -11,7 +11,7 @@ namespace Brisa {
     internal sealed class Entry {
         internal string FileName, Root, Group, ProcessName;
         internal DateTime Modified;
-        internal long Length;
+        internal long Length,ChangeStamp;
         internal uint Volume, IndexHi, IndexLo;
         public string PathLabel { get { return FileName; } }
         public string Size { get { return Cleaner.Format(Length); } }
@@ -132,6 +132,14 @@ namespace Brisa {
         [DllImport("kernel32.dll")]
         static extern bool SetFileInformationByHandle(SafeFileHandle h, int kind, ref int delete, uint size);
 
+        [StructLayout(LayoutKind.Sequential)]
+        struct Basic {
+            public long Created,Accessed,Written,Changed;
+            public uint Flags;
+        }
+        [DllImport("kernel32.dll")]
+        static extern bool GetFileInformationByHandleEx(SafeFileHandle handle,int kind,out Basic data,uint length);
+
         // Check and mark the same exclusive handle. Never follow a final symlink.
         internal static bool Remove(Entry file, string anchor) {
             try {
@@ -146,6 +154,9 @@ namespace Brisa {
             using (var h = CreateFile(file.FileName,deleting ? 0x10080u : 0x80u,
                     deleting ? 0u : 7u,IntPtr.Zero,3,0x00200000,IntPtr.Zero)) {
                 if (h.IsInvalid) return false;
+                Basic basic;
+                if(!GetFileInformationByHandleEx(h,0,out basic,(uint)Marshal.SizeOf(typeof(Basic))) ||
+                    basic.Changed<=0 || (deleting && file.ChangeStamp!=basic.Changed)) return false;
                 Info info;
                 if (!GetFileInformationByHandle(h,out info) || info.Links!=1 ||
                     (info.IndexHi==0 && info.IndexLo==0) ||
@@ -156,6 +167,7 @@ namespace Brisa {
                 uint n = GetFinalPathNameByHandle(h,path,(uint)path.Capacity,0);
                 if (n==0 || n>=path.Capacity || path.ToString()!=@"\\?\"+file.FileName) return false;
                 if (!deleting) {
+                    file.ChangeStamp=basic.Changed;
                     file.Volume=info.Volume;
                     file.IndexHi=info.IndexHi;
                     file.IndexLo=info.IndexLo;

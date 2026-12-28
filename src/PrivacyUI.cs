@@ -30,9 +30,9 @@ namespace Brisa {
                 if(value.HasValue) {
                     bool restore=pref.Original.HasValue && pref.Original!=value;
                     int target=restore ? pref.Original.Value : 1-value.Value;
-                    var change=new Button { Content=restore ? "Restaurar valor inicial" : target==1 ? "Activar" : "Desactivar", Margin=new Thickness(0,0,10,0) };
+                    var change=new Button { IsEnabled=changes,Content=restore ? "Restaurar valor inicial" : target==1 ? "Activar" : "Desactivar", Margin=new Thickness(0,0,10,0) };
                     change.Click+=delegate {
-                        if(!Confirm("¿"+(target==1 ? "Activar" : "Desactivar")+" «"+pref.Title+"»?\n\n"+pref.Description+"\n\nSolo cambia tu usuario. Puede requerir volver a iniciar sesión.")) return;
+                        if(!changes || !Confirm("¿"+(target==1 ? "Activar" : "Desactivar")+" «"+pref.Title+"»?\n\n"+pref.Description+"\n\nSolo cambia tu usuario. Puede requerir volver a iniciar sesión.")) return;
                         try { pref.Apply(value.Value,target); } catch(Exception ex) { Error(ex); }
                         ShowPrivacy();
                     };
