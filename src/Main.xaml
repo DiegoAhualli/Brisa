@@ -1,6 +1,6 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Brisa" Width="1040" Height="740" MinWidth="800" MinHeight="540" WindowStartupLocation="CenterScreen"
- Background="#F3F6F9" Foreground="#172939" FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True">
+ Title="Brisa" Width="1120" Height="800" MinWidth="800" MinHeight="540" WindowStartupLocation="CenterScreen"
+ Background="#F1F5F8" Foreground="#172939" FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True">
  <Window.Resources>
   <Style TargetType="Button">
    <Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="17,11"/>
@@ -27,11 +27,11 @@
   <Style x:Key="Heading" TargetType="TextBlock"><Setter Property="FontSize" Value="18"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
  </Window.Resources>
  <DockPanel>
-  <Border DockPanel.Dock="Left" Width="210" Background="#102537" Padding="18,32">
+  <Border DockPanel.Dock="Left" Width="210" Background="#0D2434" Padding="18,32">
    <DockPanel>
     <StackPanel DockPanel.Dock="Bottom" Margin="14,0">
      <TextBlock Foreground="#A4F0D5" Text="●   Ejecución local"/>
-     <TextBlock Foreground="#ABC0CD" Text="Brisa   /   0.1.1" Margin="0,6,0,0"/>
+     <TextBlock Foreground="#ABC0CD" Text="Brisa   /   0.2.0" Margin="0,6,0,0"/>
     </StackPanel>
     <StackPanel>
      <StackPanel Orientation="Horizontal" Margin="12,0,0,48">
@@ -39,6 +39,7 @@
        Data="M1,13 L22,13 C34,13 30,-2 22,4 M6,20 L29,20 C40,20 38,7 33,8 M1,27 L17,27 C26,27 23,39 16,34"/>
       <TextBlock Text="Brisa" Margin="11,0,0,0" FontSize="27" FontWeight="Bold" Foreground="White"/>
      </StackPanel>
+     <Button Name="Overview" Style="{StaticResource Nav}"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE80F;" Margin="0,3,12,0"/><TextBlock Text="Resumen"/></StackPanel></Button>
      <Button Name="Home" Style="{StaticResource Nav}"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE9F5;" Margin="0,3,12,0"/> <TextBlock Text="Limpieza"/></StackPanel></Button>
      <Button Name="Privacy" Style="{StaticResource Nav}"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72E;" Margin="0,3,12,0"/> <TextBlock Text="Privacidad"/></StackPanel></Button>
      <Button Name="Programs" Style="{StaticResource Nav}"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE71D;" Margin="0,3,12,0"/> <TextBlock Text="Aplicaciones"/></StackPanel></Button>
@@ -48,6 +49,53 @@
   <DockPanel Margin="34,26">
    <TextBlock Name="TitleText" DockPanel.Dock="Top" FontSize="29" FontWeight="SemiBold" Margin="0,0,0,20"/>
    <Grid>
+    <ScrollViewer Name="Dashboard" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Margin="0,0,6,0">
+      <Border CornerRadius="20" Margin="0,0,0,18" ClipToBounds="True">
+       <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0.65"><GradientStop Color="#14324B" Offset="0"/><GradientStop Color="#105666" Offset="0.7"/><GradientStop Color="#118579" Offset="1"/></LinearGradientBrush></Border.Background>
+       <Grid>
+        <Viewbox Stretch="Fill" ClipToBounds="True" IsHitTestVisible="False">
+         <Canvas Width="800" Height="152" ClipToBounds="True">
+          <Path Fill="#1412EDD3" Data="M160,152 C436,40 502,216 800,26 L800,152 Z"/>
+          <Path Fill="#2069FFE3" Data="M355,152 C552,67 660,199 800,69 L800,152 Z"/>
+          <Path Stroke="#487BE8D4" StrokeThickness="1.5" Data="M204,151 C466,28 585,237 802,25"/>
+          <Path Stroke="#486CDFDA" Data="M470,154 C635,80 692,135 805,65"/>
+         </Canvas>
+        </Viewbox>
+        <DockPanel Margin="24,20">
+         <Button Name="QuickScan" Content="Analizar equipo" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" Padding="18,13"/>
+         <StackPanel>
+          <TextBlock Text="ESTE EQUIPO" FontWeight="SemiBold" FontSize="12" Foreground="#91EAD7"/>
+          <TextBlock Name="Machine" TextTrimming="CharacterEllipsis" FontSize="26" Margin="0,2,0,4" FontWeight="SemiBold" Foreground="White"/>
+          <TextBlock Name="SystemName" TextTrimming="CharacterEllipsis" Foreground="#DAF2FA"/>
+          <TextBlock Name="Chip" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" Foreground="#DAF2FA" FontSize="13"/>
+         </StackPanel>
+        </DockPanel>
+       </Grid>
+      </Border>
+      <DockPanel Margin="0,0,0,12">
+       <Button Name="Pause" DockPanel.Dock="Right" Padding="12,6" Background="#DFEBEF" Content="Pausar" FontSize="13"/>
+       <TextBlock Text="Rendimiento" Style="{StaticResource Heading}" VerticalAlignment="Center"/>
+       <TextBlock Name="Live" Margin="12,0" Foreground="#446273" VerticalAlignment="Center" FontSize="12"/>
+      </DockPanel>
+      <UniformGrid Columns="3" Rows="1" Name="Charts" Margin="-6,0,-6,18"/>
+      <Border Style="{StaticResource Card}">
+       <StackPanel>
+        <TextBlock Style="{StaticResource Heading}" Text="Almacenamiento"/>
+        <StackPanel Name="Volumes"/>
+       </StackPanel>
+      </Border>
+      <Border Style="{StaticResource Card}">
+       <DockPanel>
+        <Button Name="ToClean" DockPanel.Dock="Right" Content="Ver limpieza" VerticalAlignment="Center" Margin="10,0,0,0" Background="#E1F5EF"/>
+        <StackPanel VerticalAlignment="Center">
+         <TextBlock Text="Espacio recuperable" Style="{StaticResource Heading}"/>
+         <TextBlock Name="Estimate" Margin="0,4,0,0" Text="Analizá el equipo para calcularlo." TextWrapping="Wrap" Foreground="#486072"/>
+        </StackPanel>
+       </DockPanel>
+      </Border>
+     </StackPanel>
+    </ScrollViewer>
     <DockPanel Name="Main">
      <Border DockPanel.Dock="Top" CornerRadius="19" Padding="26,19" Margin="0,0,0,18">
       <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#17394E" Offset="0"/><GradientStop Color="#126762" Offset="1"/></LinearGradientBrush></Border.Background>

@@ -12,7 +12,8 @@ using System.Windows.Media;
 using Microsoft.Win32;
 
 namespace Brisa {
-    class App {
+    partial class App {
+        partial void Preview();
         Window window;
         Scan scan = new Scan();
         List<CheckBox> checks = new List<CheckBox>();
@@ -83,16 +84,19 @@ namespace Brisa {
                     } else { Clipboard.SetText(p.Name); Open("appsfeatures"); }
                 } catch (Exception ex) { Error(ex); }
             };
-            Page(0);
+            InitDashboard();
             Draw(false);
+            Page(3);
         }
         void Page(int index) {
-            string[] pages={"Main","Options","Apps"}, buttons={"Home","Privacy","Programs"};
-            for(int i=0;i<3;i++) {
+            string[] pages={"Main","Options","Apps","Dashboard"}, buttons={"Home","Privacy","Programs","Overview"};
+            for(int i=0;i<pages.Length;i++) {
                 Find<UIElement>(pages[i]).Visibility=i==index ? Visibility.Visible : Visibility.Collapsed;
                 Btn(buttons[i]).Background=i==index ? ColorOf("#295063") : Brushes.Transparent;
             }
-            Label("TitleText").Text=new[]{"Limpieza","Privacidad y sistema","Aplicaciones"}[index];
+            Label("TitleText").Text=new[]{"Limpieza","Privacidad y sistema","Aplicaciones","Resumen"}[index];
+            onDashboard=index==3;
+            SyncTimer();
             if(index==2) {
                 RefreshPrograms(++generation);
             }
@@ -154,6 +158,7 @@ namespace Brisa {
                 Label("Disk").Text="Espacio no disponible";
             }
             if(done) Update();
+            Label("Estimate").Text=done ? Cleaner.Format(scan.Files.Sum(f=>f.Length))+" en "+scan.Files.Count.ToString("N0")+" archivos  ·  Último análisis de esta sesión" : "Analizá el equipo para calcularlo.";
         }
         List<Entry> Selected() {
             var groups=checks.Where(c=>c.IsChecked==true).Select(c=>(string)c.Tag).ToList();
@@ -204,11 +209,12 @@ namespace Brisa {
         void Reset(string message) {
             scan=new Scan();
             Draw(true);
+            Label("Estimate").Text="Volvé a analizar para calcularlo.";
             Label("Status").Text=message;
             Label("Total").Text="—";
         }
         void SetBusy(bool value) {
-            foreach(var name in new[]{"Home","Privacy","Programs","Analyze"}) Btn(name).IsEnabled=!value;
+            foreach(var name in new[]{"Home","Privacy","Programs","Overview","Analyze"}) Btn(name).IsEnabled=!value;
             Find<StackPanel>("Rows").IsEnabled=!value;
             Btn("Cancel").Visibility=value ? Visibility.Visible : Visibility.Collapsed;
             Btn("Cancel").IsEnabled=value;
@@ -221,6 +227,14 @@ namespace Brisa {
         void Smoke() {
             window.Show();
             window.UpdateLayout();
+            if (!timer.IsEnabled || !Find<UIElement>("Dashboard").IsVisible) throw new Exception("dashboard");
+            Btn("Pause").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if(timer.IsEnabled) throw new Exception("pause");
+            Btn("Pause").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if(!timer.IsEnabled) throw new Exception("resume");
+            Preview();
+            Page(0);
+            if(timer.IsEnabled || !Btn("Analyze").IsVisible) throw new Exception("leave dashboard");
             if (checks.Count!=5 || Btn("Delete").IsEnabled) throw new Exception("initial state");
             scan.Files.Add(new Entry { Group=Cleaner.Groups[0],Length=1024 });
             scan.Files.Add(new Entry { Group=Cleaner.Groups[1],Length=2048 });

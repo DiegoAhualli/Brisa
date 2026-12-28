@@ -12,9 +12,16 @@ jobs:
           persist-credentials: false
       - name: Compilar y probar
         shell: cmd
+        env:
+          BRISA_PREVIEW: "1"
         run: call Iniciar.cmd test
       - uses: actions/upload-artifact@v6
         with:
           name: Brisa-Windows-x64
           path: bin/Brisa.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Vista-Brisa
+          path: bin/Brisa-0.2.0.png
           if-no-files-found: error
