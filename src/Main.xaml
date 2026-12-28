@@ -42,7 +42,7 @@
    <DockPanel>
     <StackPanel DockPanel.Dock="Bottom" Margin="14,0">
      <TextBlock Foreground="#A4F0D5" Text="●   Ejecución local"/>
-     <TextBlock Foreground="#ABC0CD" Text="Brisa   /   0.4.0" Margin="0,6,0,0"/>
+     <TextBlock Foreground="#ABC0CD" Text="Brisa   /   0.5.0" Margin="0,6,0,0"/>
     </StackPanel>
     <StackPanel>
      <StackPanel Orientation="Horizontal" Margin="12,0,0,26">
@@ -175,19 +175,28 @@
      </Border>
     </DockPanel>
     <ScrollViewer Name="Options" VerticalScrollBarVisibility="Auto"><StackPanel Name="Settings"/></ScrollViewer>
-    <DockPanel Name="Apps" LastChildFill="True">
+    <DockPanel Name="Apps">
      <Border DockPanel.Dock="Top" Style="{StaticResource Card}">
       <StackPanel>
-       <TextBlock Style="{StaticResource Heading}" Text="Desinstalar programas"/>
-       <TextBlock Margin="0,8,0,15" TextWrapping="Wrap" Text="La lista incluye programas de escritorio registrados. Los paquetes MSI compatibles abren su desinstalador. Para el resto, copiá el nombre y pegalo en el buscador de Windows. También podés abrir directamente la lista completa, incluidas las apps de la Store."/>
-       <WrapPanel><Button Name="Uninstall" Content="Copiar nombre y abrir Windows" IsEnabled="False"/><Button Margin="10,0,0,0" Name="All" Content="Ver todas en Windows" Background="#DFE9EF"/></WrapPanel>
+       <WrapPanel>
+        <Button Name="All" Content="Ver en Windows" Background="#E0F3F0"/>
+        <Button Name="RefreshApps" Margin="8,0" Content="Actualizar" Background="#DFE9EF"/>
+        <Button Name="Leftovers" Content="Revisar restos" Background="#DFE9EF"/>
+       </WrapPanel>
+       <TextBlock Name="Inventory" TextWrapping="Wrap" Margin="0,10,0,0" Foreground="#416170"/>
       </StackPanel>
      </Border>
-     <TextBlock DockPanel.Dock="Top" Text="Buscar por nombre" Margin="0,0,0,6"/>
-     <TextBox Name="Filter" DockPanel.Dock="Top" Padding="10" BorderThickness="0" Margin="0,0,0,10"/>
-     <ListBox Name="List" VirtualizingPanel.VirtualizationMode="Recycling" BorderThickness="0" Padding="8" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-      <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="Padding" Value="10,7"/></Style></ListBox.ItemContainerStyle>
-     </ListBox>
+     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+      <ComboBox Name="TypeFilter" Width="144" DockPanel.Dock="Right" SelectedIndex="0" Padding="8" Margin="8,0,0,0">
+       <ComboBoxItem Content="Todas"/><ComboBoxItem Content="Escritorio"/><ComboBoxItem Content="MSI"/><ComboBoxItem Content="Paquete"/>
+      </ComboBox>
+      <TextBox Name="Filter" ToolTip="Buscar nombre o editor" Padding="10" BorderThickness="0"/>
+     </DockPanel>
+     <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+      <Button Name="Uninstall" Content="Desinstalar" DockPanel.Dock="Right" IsEnabled="False" Margin="10,0,0,0"/>
+      <TextBlock Name="AppNote" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="#415E70" Text="Usá Ctrl o Mayús para elegir varias aplicaciones. Se pide confirmación por cada una."/>
+     </DockPanel>
+     <DataGrid Name="List" SelectionMode="Extended"/>
     </DockPanel>
    </Grid>
   </DockPanel>

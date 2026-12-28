@@ -33,6 +33,7 @@ namespace Brisa {
         }
         void InitActivity() {
             var table=GridBy("Tasks");
+            IconColumn(table);
             Column(table,"Proceso","Name",-2);
             Column(table,"PID","Id",82);
             Column(table,"CPU","Cpu",96,null,"{0:N1} %");
@@ -96,7 +97,11 @@ namespace Brisa {
             reading=true;
             var old=snapshot.ToList();
             try {
-                var next=await Task.Run(()=>TaskRow.Read(old));
+                var next=await Task.Run(()=> {
+                    var rows=TaskRow.Read(old);
+                    foreach(var t in rows) if(t.FilePath!=null) t.Icon=FileIcon(ProgramInfo.SafeIcon(t.FilePath));
+                    return rows;
+                });
                 if(id!=pollId) return;
                 snapshot=next;
                 DisplayTasks();

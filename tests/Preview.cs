@@ -28,13 +28,46 @@ namespace Brisa {
             Label("Estimate").Text="2,4 GB en 1.284 archivos  ·  Último análisis de esta sesión";
             window.Width=1120;
             window.Height=800;
+            Capture("Resumen");
+            Page(4);
+            taskClock.Stop();
+            pollId++;
+            snapshot=new List<TaskRow>();
+            var names=new[]{"Editor de video","Navegador","Biblioteca de música","Explorador","Terminal","Brisa","Calculadora","Fotos","Notas"};
+            for(int i=0;i<names.Length;i++) snapshot.Add(new TaskRow { Name=names[i],Id=3000+i*42,Cpu=24.0/(1+i*2),Bytes=(1600L<<20)/(i+1),Scope=i==5 ? "Solo lectura":"Aplicación" });
+            DisplayTasks();
+            Label("TaskNote").Text="Simulación con datos de prueba";
+            Capture("Procesos");
+            Page(5);
+            bootId++;
+            GridBy("BootList").ItemsSource=new List<BootRow> {
+                new BootRow { Name="Biblioteca de música",Source="Inicio personal",Vendor="—",State="En carpeta",Link="Demo.lnk" },
+                new BootRow { Name="Notas",Source="Inicio personal",Vendor="—",State="Pausado en Brisa",Link="Notas.lnk",Paused=true },
+                new BootRow { Name="Editor de video",Source="Usuario",Vendor="Estudio",State="Deshabilitado" }
+            };
+            GridBy("BootList").SelectedIndex=1;
+            Label("BootNote").Text="Simulación con datos de prueba";
+            Capture("Arranque");
+            Page(1);
+            Capture("Privacidad");
+            Page(2);
+            generation++;
+            programs=new List<ProgramInfo>();
+            for(int i=0;i<names.Length;i++) programs.Add(new ProgramInfo{Name=names[i],Kind=i%3==0 ? "MSI":i%3==1 ? "Escritorio":"Paquete",Vendor="Ejemplo",Bytes=(800L<<20)/(1+i),Date="2026-12-28",Version="1.0"});
+            packages="Datos simulados.";
+            Filter();
+            Capture("Aplicaciones");
+            programs.Clear();
+            Filter();
+        }
+        void Capture(string section) {
             window.UpdateLayout();
             var root=(FrameworkElement)window.Content;
             var bmp=new RenderTargetBitmap((int)root.ActualWidth,(int)root.ActualHeight,96,96,PixelFormats.Pbgra32);
             bmp.Render(root);
             var png=new PngBitmapEncoder();
             png.Frames.Add(BitmapFrame.Create(bmp));
-            using(var f=File.Create(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Brisa-0.2.0.png"))) png.Save(f);
+            using(var f=File.Create(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Brisa-0.5.0-"+section+".png"))) png.Save(f);
         }
     }
 }

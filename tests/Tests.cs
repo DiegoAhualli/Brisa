@@ -131,6 +131,15 @@ class Tests {
                     try { pref.Apply(1,0); Check(false,"managed"); } catch(IOException) { Check(true,"managed"); }
                 }
             } finally { Microsoft.Win32.Registry.CurrentUser.DeleteSubKey(testPath,false); }
+            Check(ProgramInfo.Product("bad /x",true,true)==null,"reject non GUID");
+            Check(ProgramInfo.Product(Guid.NewGuid().ToString("B"),true,false)==null,"user MSI fallback");
+            Check(ProgramInfo.Product(Guid.NewGuid().ToString("B"),true,true)!=null,"machine MSI");
+            Check(ProgramInfo.Estimate(120)==122880 && ProgramInfo.Estimate(-1)==null,"size conversion");
+            Check(ProgramInfo.Installed("20260230")=="—" && ProgramInfo.Installed("20261228")=="2026-12-28","dates");
+            Check(new ProgramInfo{Name="Demo",Vendor="Brisa"}.Match("rIS"),"publisher search");
+            Check(ProgramInfo.SafeIcon(@"\\remote\file.exe")==null,"reject remote icon");
+            Check(ProgramInfo.PossibleFolder(anchor,"..")==null && ProgramInfo.PossibleFolder(anchor,"FakeStart")==startup,"leftover exact path");
+            Check(ProgramInfo.Read().All(x=>!String.IsNullOrWhiteSpace(x.Name)),"desktop inventory");
             BrowserTests(Path.Combine(anchor,"Perfil de prueba"));
             var now=DateTime.UtcNow;
             var cutoff=now.AddDays(-7);

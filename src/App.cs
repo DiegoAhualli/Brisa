@@ -13,8 +13,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Brisa")]
 [assembly: AssemblyProduct("Brisa")]
-[assembly: AssemblyVersion("0.4.0.0")]
-[assembly: AssemblyFileVersion("0.4.0.0")]
+[assembly: AssemblyVersion("0.5.0.0")]
+[assembly: AssemblyFileVersion("0.5.0.0")]
 
 namespace Brisa {
     partial class App {
@@ -29,7 +29,7 @@ namespace Brisa {
         T Find<T>(string name) where T:class { return (T)window.FindName(name); }
         Button Btn(string name) { return Find<Button>(name); }
         TextBlock Label(string name) { return Find<TextBlock>(name); }
-        ListBox List { get { return Find<ListBox>("List"); } }
+        DataGrid List { get { return GridBy("List"); } }
         static Brush ColorOf(string hex) { return (Brush)new BrushConverter().ConvertFromString(hex); }
 
         [STAThread]
@@ -76,23 +76,7 @@ namespace Brisa {
                     WindowStartupLocation=WindowStartupLocation.CenterOwner, Content=table }.ShowDialog();
             };
             window.Closing += (s,e) => { if (busy) { e.Cancel=true; closeAfter=true; cancel.Cancel(); } };
-            Btn("All").Click += delegate { Open("appsfeatures"); };
-            Find<TextBox>("Filter").TextChanged += delegate { Filter(); };
-            List.SelectionChanged += delegate {
-                var p=List.SelectedItem as ProgramInfo;
-                Btn("Uninstall").IsEnabled=p!=null;
-                Btn("Uninstall").Content=p!=null && p.Code!=null ? "Desinstalar con Windows Installer" : "Copiar nombre y abrir Windows";
-            };
-            Btn("Uninstall").Click += delegate {
-                var p=List.SelectedItem as ProgramInfo;
-                if (p==null) return;
-                try {
-                    if (p.Code!=null) {
-                        if (!Confirm("¿Abrir el desinstalador de "+p.Name+"?\n\nVerificá el producto en Windows Installer antes de continuar.")) return;
-                        Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"msiexec.exe"),"/x "+p.Code) { UseShellExecute=false });
-                    } else { Clipboard.SetText(p.Name); Open("appsfeatures"); }
-                } catch (Exception ex) { Error(ex); }
-            };
+            InitApps();
             InitActivity();
             InitDashboard();
             Draw(false);
@@ -112,20 +96,6 @@ namespace Brisa {
             if(index==2) {
                 RefreshPrograms(++generation);
             }
-        }
-        async void RefreshPrograms(int id) {
-            programs.Clear();
-            List.ItemsSource=null;
-            try {
-                var result=await Task.Run(()=>ProgramInfo.Read());
-                if (id!=generation) return;
-                programs=result;
-                Filter();
-            } catch(Exception ex) { if (id==generation && window.IsVisible) Error(ex); }
-        }
-        void Filter() {
-            var query=Find<TextBox>("Filter").Text.Trim();
-            List.ItemsSource=programs.Where(p=>p.Name.IndexOf(query,StringComparison.CurrentCultureIgnoreCase)>=0).ToList();
         }
         void Open(string page) {
             try { Process.Start(new ProcessStartInfo("ms-settings:"+page) { UseShellExecute=true }); }
@@ -274,34 +244,4 @@ namespace Brisa {
         }
     }
 
-    class ProgramInfo {
-        public string Name, Code;
-        public override string ToString() { return Name; }
-        internal static List<ProgramInfo> Read() {
-            var entries=new List<ProgramInfo>();
-            foreach(var hive in new[]{ RegistryHive.LocalMachine, RegistryHive.CurrentUser })
-            foreach(var view in new[]{ RegistryView.Registry64, RegistryView.Registry32 }) {
-                try {
-                    using(var key=RegistryKey.OpenBaseKey(hive,view))
-                    using(var folder=key.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall")) {
-                        if(folder==null) continue;
-                        foreach(string id in folder.GetSubKeyNames()) {
-                            try {
-                                using(var item=folder.OpenSubKey(id)) {
-                                    if(item==null || Equals(item.GetValue("SystemComponent"),1) || Equals(item.GetValue("NoRemove"),1)) continue;
-                                    var name=item.GetValue("DisplayName") as string;
-                                    if(String.IsNullOrWhiteSpace(name)) continue;
-                                    Guid guid;
-                                    string code=hive==RegistryHive.LocalMachine && Equals(item.GetValue("WindowsInstaller"),1) &&
-                                        Guid.TryParseExact(id,"B",out guid) ? guid.ToString("B") : null;
-                                    entries.Add(new ProgramInfo { Name=name,Code=code });
-                                }
-                            } catch(UnauthorizedAccessException) {} catch(IOException) {} catch(System.Security.SecurityException) {}
-                        }
-                    }
-                } catch(UnauthorizedAccessException) {} catch(IOException) {} catch(System.Security.SecurityException) {}
-            }
-            return entries.GroupBy(p=>new{p.Name,p.Code}).Select(g=>g.First()).OrderBy(p=>p.Name).ToList();
-        }
-    }
 }

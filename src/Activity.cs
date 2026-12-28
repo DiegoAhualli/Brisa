@@ -9,6 +9,7 @@ using Microsoft.Win32;
 namespace Brisa {
     internal sealed class TaskRow {
         public int Id {get;set;}
+        public object Icon {get;set;}
         public string Name {get;set;}
         public double? Cpu {get;set;}
         public long Bytes {get;set;}
