@@ -11,6 +11,11 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using Microsoft.Win32;
 
+[assembly: AssemblyTitle("Brisa")]
+[assembly: AssemblyProduct("Brisa")]
+[assembly: AssemblyVersion("0.2.0.0")]
+[assembly: AssemblyFileVersion("0.2.0.0")]
+
 namespace Brisa {
     partial class App {
         partial void Preview();

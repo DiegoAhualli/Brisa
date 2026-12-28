@@ -26,6 +26,8 @@ bin\Brisa.exe --test-ui
 if not "%errorlevel%"=="0" goto fail
 if defined BRISA_PREVIEW if not exist bin\Brisa-0.2.0.png goto fail
 call "%~f0" build || goto fail
+start "" /wait "%CD%\bin\Brisa.exe" --test-ui
+if not "%errorlevel%"=="0" goto fail
 popd
 exit /b 0
 :fail

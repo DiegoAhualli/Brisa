@@ -26,7 +26,7 @@
   </Style>
   <Style x:Key="Heading" TargetType="TextBlock"><Setter Property="FontSize" Value="18"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
  </Window.Resources>
- <DockPanel>
+ <DockPanel Background="#F1F5F8">
   <Border DockPanel.Dock="Left" Width="210" Background="#0D2434" Padding="18,32">
    <DockPanel>
     <StackPanel DockPanel.Dock="Bottom" Margin="14,0">
@@ -40,7 +40,7 @@
       <TextBlock Text="Brisa" Margin="11,0,0,0" FontSize="27" FontWeight="Bold" Foreground="White"/>
      </StackPanel>
      <Button Name="Overview" Style="{StaticResource Nav}"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE80F;" Margin="0,3,12,0"/><TextBlock Text="Resumen"/></StackPanel></Button>
-     <Button Name="Home" Style="{StaticResource Nav}"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE9F5;" Margin="0,3,12,0"/> <TextBlock Text="Limpieza"/></StackPanel></Button>
+     <Button Name="Home" Style="{StaticResource Nav}"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE74D;" Margin="0,3,12,0"/> <TextBlock Text="Limpieza"/></StackPanel></Button>
      <Button Name="Privacy" Style="{StaticResource Nav}"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE72E;" Margin="0,3,12,0"/> <TextBlock Text="Privacidad"/></StackPanel></Button>
      <Button Name="Programs" Style="{StaticResource Nav}"><StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE71D;" Margin="0,3,12,0"/> <TextBlock Text="Aplicaciones"/></StackPanel></Button>
     </StackPanel>

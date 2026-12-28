@@ -3,9 +3,21 @@ Brisa es una app generada 100% por IA que le permite al usuario optimizar el ren
 
 ## Estado actual
 
-Limpieza local para Windows 10 y 11 x64. Versión preliminar 0.1.1 en C# y WPF. Sin cuentas, anuncios, pagos, rastreo, servicios en segundo plano ni registros propios. Brisa no hace solicitudes de red. Windows y los desinstaladores tienen sus propias políticas de diagnóstico.
+Limpieza local para Windows 10 y 11 x64. Versión preliminar 0.2.0 en C# y WPF. Sin cuentas, anuncios, pagos, rastreo, servicios en segundo plano ni registros propios. Brisa no hace solicitudes de red. Windows y los desinstaladores tienen sus propias políticas de diagnóstico.
+
+## Resumen y rendimiento · 0.2.0
+
+Al iniciar se muestran nombre del equipo, Windows, procesador y las unidades fijas disponibles. El botón **Analizar equipo** abre Limpieza e inicia una lectura local. El espacio recuperable corresponde al último análisis de la sesión. Confirmá la selección para borrar.
+
+- CPU y RAM se actualizan cada dos segundos. La primera lectura de CPU requiere dos muestras. La memoria corresponde a la disponible para Windows.
+- GPU muestra el motor más ocupado según los contadores locales de Windows. El dato es aproximado, puede tardar y aparece como «Sin lectura» cuando el controlador o WMI no lo proporcionan.
+- Las unidades fijas se actualizan cada diez segundos. La barra cambia de color al llegar al 90 % de uso.
+- Las gráficas conservan hasta 60 segundos en memoria. Pausar congela el panel. Minimizar o cambiar de sección detiene las consultas periódicas. Al reanudar comienza otra serie.
 
 ## Primer uso
+
+Si descargaste **Brisa-Windows-x64** desde GitHub Actions, extraé el ZIP y abrí **Brisa.exe**. Para compilar desde el código fuente, seguí estos pasos.
+
 
 1. Extraé todo el ZIP en una carpeta local con permiso de escritura. Usá una cuenta estándar.
 2. Hacé doble clic en **Iniciar.cmd**. Compila con el compilador de .NET Framework 4.8 de Windows y abre la aplicación. No descarga dependencias. Si aparece un error de compilación, conservá el mensaje. El código y el ejecutable no tienen firma digital.

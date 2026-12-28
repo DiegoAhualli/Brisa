@@ -10,6 +10,7 @@ namespace Brisa {
     partial class App {
         partial void Preview() {
             if(Environment.GetEnvironmentVariable("BRISA_PREVIEW")!="1") return;
+            System.Threading.Thread.CurrentThread.CurrentCulture=System.Globalization.CultureInfo.GetCultureInfo("es-AR");
             timer.Stop();
             epoch++;
             Label("Machine").Text="EQUIPO-DEMO";
@@ -20,7 +21,7 @@ namespace Brisa {
             var random=new Random(14);
             for(int i=0;i<=30;i++) {
                 processor.Sample(i*2,15+random.Next(19)+(i%7==0 ? 36 : 0),"16 procesadores lógicos");
-                memory.Sample(i*2,41+Math.Cos(i/3.0)*5+random.Next(3),"6,1 GB de 16 GB");
+                memory.Sample(i*2,41+Math.Cos(i/3.0)*5+random.Next(3),"6,2 GB de 16 GB");
                 graphics.Sample(i*2,5+random.Next(15)+(i>7 && i<16 ? 30 : 0),"Motor más activo");
             }
             ShowVolumes(new List<Volume>{new Volume {Name=@"C:\",Total=512L<<30,Free=172L<<30}});
