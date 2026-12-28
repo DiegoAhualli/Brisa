@@ -35,8 +35,16 @@ namespace Brisa {
                 ui.window = (Window)System.Windows.Markup.XamlReader.Load(stream);
             ui.Setup();
             if (Environment.GetCommandLineArgs().Contains("--test-ui")) {
-                ui.Smoke();
-                return;
+                ui.window.Loaded+=async delegate {
+                    await Task.Delay(3000);
+                    try {
+                        if(ui.ticks<2 || ui.Find<StackPanel>("Volumes").Children.Count==0) throw new Exception("live samples");
+                        ui.Smoke();
+                    } catch(Exception ex) {
+                        Console.Error.WriteLine(ex);
+                        Environment.Exit(1);
+                    }
+                };
             }
             app.Run(ui.window);
         }
@@ -86,7 +94,7 @@ namespace Brisa {
             };
             InitDashboard();
             Draw(false);
-            Page(3);
+            window.Loaded+=delegate { Page(3); };
         }
         void Page(int index) {
             string[] pages={"Main","Options","Apps","Dashboard"}, buttons={"Home","Privacy","Programs","Overview"};
@@ -225,7 +233,7 @@ namespace Brisa {
 
         // Exercise WPF in memory. No installer, clipboard, real profile scan or deletion.
         void Smoke() {
-            window.Show();
+
             window.UpdateLayout();
             if (!timer.IsEnabled || !Find<UIElement>("Dashboard").IsVisible) throw new Exception("dashboard");
             Btn("Pause").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

@@ -33,7 +33,7 @@ namespace Brisa {
             bmp.Render(root);
             var png=new PngBitmapEncoder();
             png.Frames.Add(BitmapFrame.Create(bmp));
-            using(var f=File.Create(@"bin\Brisa-0.2.0.png")) png.Save(f);
+            using(var f=File.Create(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Brisa-0.2.0.png"))) png.Save(f);
         }
     }
 }
