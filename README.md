@@ -3,7 +3,30 @@ Brisa es una app generada 100% por IA que le permite al usuario optimizar el ren
 
 ## Estado actual
 
-Limpieza local para Windows 10 y 11 x64. Versión preliminar 0.2.0 en C# y WPF. Sin cuentas, anuncios, pagos, rastreo, servicios en segundo plano ni registros propios. Brisa no hace solicitudes de red. Windows y los desinstaladores tienen sus propias políticas de diagnóstico.
+Limpieza local para Windows 10 y 11 x64. Versión preliminar 0.5.0 en C# y WPF. Sin cuentas, anuncios, pagos, rastreo, servicios en segundo plano ni registros propios. Brisa no hace solicitudes de red. Windows y los desinstaladores tienen sus propias políticas de diagnóstico.
+
+## Aplicaciones · 0.5.0
+
+Buscá un nombre o editor, filtrá por tipo y hacé clic en una columna para ordenar. Las fechas, los tamaños estimados y los iconos se muestran cuando hay datos disponibles. La lista combina inscripciones clásicas del Registro con aplicaciones empaquetadas que el shell de Windows expone al usuario. Puede incluir aplicaciones integradas y omitir paquetes, programas portátiles o componentes sin entrada visible.
+
+- Usá Ctrl o Mayús para seleccionar varias aplicaciones. Brisa pide confirmación por cada una. Elegí «No» para omitir una o «Cancelar» para detener la cola. Cancelar no revierte lo ya realizado.
+- Para paquetes MSI de equipo con un GUID válido se abre Windows Installer y se espera su resultado. Verificá el nombre del producto en el instalador. Brisa nunca ejecuta las cadenas de desinstalación arbitrarias del Registro.
+- Para los demás programas, aceptar copia el nombre al portapapeles y abre Aplicaciones instaladas. Terminá la operación en Windows antes de continuar. El traspaso a Configuración no confirma una desinstalación.
+- **Revisar restos** muestra coincidencias exactas en las carpetas Local y Roaming de AppData para nombres gestionados en esta sesión que ya no figuran en el inventario. Actualizá antes de revisar. Pueden ser datos útiles o compartidos. Brisa no los borra.
+
+## Privacidad · 0.4.0
+
+Las tres preferencias locales son el identificador de publicidad, las experiencias personalizadas y el seguimiento de aplicaciones de Inicio. Solo se puede cambiar un valor DWORD existente de 0 o 1 del usuario actual. Si falta el valor, hay una directiva reconocida o falla la lectura, se ofrece la revisión en Windows. El valor del Registro no garantiza el estado efectivo en todas las versiones o equipos administrados.
+
+El botón **Restaurar valor inicial** está disponible durante la sesión. Los cambios de Windows permanecen al cerrar Brisa. Los valores anteriores se guardan solo en memoria. Algunos cambios pueden requerir cerrar sesión. Los demás controles abren Configuración, donde se administra diagnóstico, historial, ubicación, cámara, micrófono, voz, Recall y aplicaciones como Copilot. No se modifican servicios ni directivas. [Diagnóstico de Windows](https://support.microsoft.com/es-es/windows/privacy/diagnostics-feedback-and-privacy-in-windows).
+
+## Procesos y arranque · 0.3.0
+
+La tabla de procesos se actualiza cada tres segundos. CPU requiere dos muestras y se normaliza por procesadores lógicos. RAM corresponde al conjunto de trabajo, que puede incluir páginas compartidas. Filtrá por nombre o PID, pausá o hacé clic en una columna para ordenar. Las filas restringidas pueden omitir métricas.
+
+Primero pedí el cierre normal. Forzar el cierre puede perder trabajo y actúa sobre un solo proceso. Brisa limita ambas operaciones a aplicaciones con ventana de la sesión actual que superan las comprobaciones de identidad, ruta y criticidad. No actúa sobre sí misma ni sobre ejecutables del directorio de Windows. No ejecutes Brisa como administrador.
+
+Arranque consulta las claves Run y las carpetas de Inicio. El estado del Registro es orientativo. Para las entradas del Registro o del equipo, usá **Configurar en Windows**. Brisa pausa accesos .lnk de Inicio personal moviéndolos a %LOCALAPPDATA%\Brisa\InicioPausado. Al restaurarlos no sobrescribe archivos existentes. No admite carpetas redirigidas. Antes de restaurar verificá que reconocés el acceso directo. Si eliminás Brisa, restaurá antes los accesos que quieras mantener o movelos manualmente desde la carpeta de pausa a shell:startup.
 
 ## Resumen y rendimiento · 0.2.0
 
@@ -29,8 +52,6 @@ Si descargaste **Brisa-Windows-x64** desde GitHub Actions, extraé el ZIP y abr�
 - Temporales en %LOCALAPPDATA%\Temp de más de siete días. Pueden incluir recuperaciones de documentos. Revisalos con especial cuidado.
 - Cachés de más de 24 horas en D3DSCache, Chrome y Edge (Cache_Data, Code Cache, GPUCache en perfiles Default y Profile), Firefox (cache2\entries). Brisa vuelve a consultar los procesos del navegador durante la limpieza. Cerrá el navegador y evitá abrirlo hasta terminar. Al reconstruir la caché puede haber demoras.
 - El tamaño es lógico. La limpieza confirmada es permanente, sin Papelera. Se omiten rutas inaccesibles, archivos bloqueados, enlaces, archivos con varios vínculos y cambios detectados en identidad, tamaño o fecha. Los perfiles redirigidos y rutas largas pueden quedar fuera. No se buscan contraseñas, cookies, historial ni documentos fuera de esas carpetas.
-- Privacidad abre Configuración para que el usuario administre los datos opcionales y su eliminación. No modifica directivas, servicios, Defender ni Windows Update. [Información de Microsoft](https://support.microsoft.com/es-es/windows/privacy/diagnostics-feedback-and-privacy-in-windows).
-- Aplicaciones lee el inventario clásico del Registro. Para MSI de equipo con GUID válido inicia msiexec con confirmación. En otros casos copia el nombre al portapapeles al pulsar el botón y abre Aplicaciones instaladas. Volvé a entrar a la sección para actualizar. El inventario puede ser parcial.
 
 ## Desarrollo y pruebas
 
@@ -38,7 +59,7 @@ Ejecutá desde cmd en Windows x64:
 
     Iniciar.cmd test
 
-Compila la app, prueba el motor en una carpeta temporal aislada y carga la interfaz sin iniciar una limpieza real. Antes de usar con datos importantes, validá en un perfil de prueba la cancelación, el listado de archivos, las páginas de Configuración y la desinstalación de una app descartable. Para quitar Brisa, cerrala y borrá su carpeta.
+Compila la app, prueba el motor en una carpeta temporal aislada y carga la interfaz sin iniciar una limpieza real. Antes de usar con datos importantes, validá en un perfil de prueba la cancelación, el listado de archivos, las páginas de Configuración y la desinstalación de una app descartable. Para quitar Brisa, revisá primero los accesos pausados, cerrala y borrá su carpeta.
 
 ## Cambios de 0.1.1
 
@@ -46,4 +67,4 @@ Se recomienda reemplazar la versión 0.1.0. La limpieza verifica la identidad de
 
 Cancelar interrumpe el análisis o detiene la limpieza entre archivos. Los archivos eliminados antes de cancelar no se recuperan. Al cancelar hay que volver a analizar. El inventario de programas se lee en segundo plano.
 
-Las pruebas automáticas usan carpetas descartables y perfiles simulados. Cubren exclusiones, tiempos, archivos bloqueados, sustitución después de analizar, enlaces físicos, lectura de mil archivos, cancelación y estados básicos WPF. No ejecutan un desinstalador ni modifican preferencias de Windows.
+Las pruebas automáticas usan una clave temporal con nombre aleatorio en el Registro del usuario, carpetas descartables y perfiles simulados. Cubren exclusiones, tiempos, archivos bloqueados, sustitución después de analizar, enlaces físicos, lectura de mil archivos, cancelación y estados básicos WPF. No ejecutan un desinstalador ni modifican preferencias de Windows.
