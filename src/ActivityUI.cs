@@ -12,6 +12,8 @@ namespace Brisa {
     partial class App {
         readonly DispatcherTimer taskClock=new DispatcherTimer { Interval=TimeSpan.FromSeconds(3) };
         List<TaskRow> snapshot=new List<TaskRow>();
+        readonly System.Collections.ObjectModel.ObservableCollection<TaskRow> visibleTasks=
+            new System.Collections.ObjectModel.ObservableCollection<TaskRow>();
         bool tasksOpen,freeze,reading;
         int pollId,bootId;
         DataGrid GridBy(string name) {return Find<DataGrid>(name);}
@@ -50,10 +52,12 @@ namespace Brisa {
             window.StateChanged+=delegate { SetPolling(); };
             window.Closed+=delegate { tasksOpen=false; taskClock.Stop(); pollId++; bootId++; };
             Find<TextBox>("TaskSearch").TextChanged+=delegate { DisplayTasks(); };
-            table.SelectionChanged+=delegate {
-                var row=table.SelectedItem as TaskRow;
-                Btn("CloseTask").IsEnabled=Btn("KillTask").IsEnabled=changes && row!=null && row.Allowed;
-            };
+            var view=new ListCollectionView(visibleTasks);
+            view.SortDescriptions.Add(new SortDescription("Bytes",ListSortDirection.Descending));
+            view.IsLiveSorting=true;
+            table.ItemsSource=view;
+            table.IsSynchronizedWithCurrentItem=false;
+            table.SelectionChanged+=delegate { TaskActions(true); };
             Btn("CloseTask").Click+=delegate { EndTask(false); };
             Btn("KillTask").Click+=delegate { EndTask(true); };
             Btn("ManageBoot").Click+=delegate { Open("startupapps"); };
@@ -75,7 +79,7 @@ namespace Brisa {
             if(tasksOpen) {
                 freeze=false;
                 snapshot.Clear();
-                GridBy("Tasks").ItemsSource=null;
+                visibleTasks.Clear();
                 Label("TaskNote").Text="Buscá por nombre o PID. Solo podés cerrar aplicaciones con ventana de tu sesión.";
                 Label("TaskStats").Text="Leyendo procesos…";
             }
@@ -85,7 +89,7 @@ namespace Brisa {
         void SetPolling() {
             pollId++;
             taskClock.Stop();
-            Btn("Freeze").Content=freeze ? "Reanudar" : "Pausar";
+            Btn("Freeze").Content=freeze ? "Reanudar lista" : "Pausar lista";
             if(!tasksOpen || freeze || window.WindowState==WindowState.Minimized) return;
             taskClock.Start();
             Poll();
@@ -112,30 +116,41 @@ namespace Brisa {
             var current=grid.SelectedItem as TaskRow;
             var query=Find<TextBox>("TaskSearch").Text.Trim();
             var rows=snapshot.Where(t=>t.Name.IndexOf(query,StringComparison.OrdinalIgnoreCase)>=0 || t.Id.ToString().Contains(query)).ToList();
-            var sort=grid.Items.SortDescriptions.Count>0 ? grid.Items.SortDescriptions[0] : new SortDescription("Bytes",ListSortDirection.Descending);
-            var scroll=ChildScroll(grid);
-            double offset=scroll==null ? 0 : scroll.VerticalOffset;
-            grid.ItemsSource=rows;
-            grid.Items.SortDescriptions.Clear();
-            grid.Items.SortDescriptions.Add(sort);
-            foreach(var c in grid.Columns) c.SortDirection=c.SortMemberPath==sort.PropertyName ? (ListSortDirection?)sort.Direction : null;
-            if(current!=null) grid.SelectedItem=rows.FirstOrDefault(t=>t.Id==current.Id && t.Born==current.Born);
-            if(scroll!=null) scroll.ScrollToVerticalOffset(offset);
+            // Reuse the bound objects, keeping background snapshots separate from the UI.
+            var incoming=rows.ToDictionary(t=>t.Id);
+            for(int i=visibleTasks.Count-1;i>=0;i--) {
+                TaskRow next;
+                var row=visibleTasks[i];
+                if(!incoming.TryGetValue(row.Id,out next) || !row.SameInstance(next)) {
+                    visibleTasks.RemoveAt(i);
+                    continue;
+                }
+                bool changed=row.Allowed!=next.Allowed;
+                row.UpdateSample(next);
+                if(changed && row==current) TaskActions(true);
+                incoming.Remove(row.Id);
+            }
+            foreach(var row in incoming.Values) visibleTasks.Add(row);
+            if(current!=null && !visibleTasks.Contains(current)) grid.SelectedItem=null;
+            TaskActions(false);
             Label("TaskStats").Text=rows.Count+" de "+snapshot.Count+" procesos    ·    CPU cada 3 s    ·    RAM en uso por proceso";
         }
-        static ScrollViewer ChildScroll(DependencyObject o) {
-            for(int i=0;i<System.Windows.Media.VisualTreeHelper.GetChildrenCount(o);i++) {
-                var child=System.Windows.Media.VisualTreeHelper.GetChild(o,i);
-                var scroll=child as ScrollViewer ?? ChildScroll(child);
-                if(scroll!=null) return scroll;
-            }
-            return null;
+        void TaskActions(bool explain) {
+            var row=GridBy("Tasks").SelectedItem as TaskRow;
+            bool enabled=changes && row!=null && row.Allowed;
+            Btn("CloseTask").IsEnabled=Btn("KillTask").IsEnabled=enabled;
+            if(!explain) return;
+            Label("TaskNote").Text=row==null ? "Seleccioná una aplicación con ventana de tu sesión." :
+                !row.Allowed ? "Solo lectura. Proceso protegido, sin ventana accesible o sin permisos suficientes." :
+                !changes ? "Habilitá cambios para solicitar el cierre de "+row.Name+"." :
+                row.Name+" · PID "+row.Id+" seleccionado. Probá primero Solicitar cierre.";
         }
         void EndTask(bool force) {
             var item=GridBy("Tasks").SelectedItem as TaskRow;
             if(!changes || item==null || !item.Allowed) return;
             if(!Confirm((force ? "¿Forzar el cierre? Se perderán los cambios sin guardar." : "¿Solicitar el cierre de la aplicación?")+
                 "\n\n"+item.Name+" · PID "+item.Id+"\n"+item.FilePath)) return;
+            if(!changes || GridBy("Tasks").SelectedItem!=item || !item.Allowed) return;
             try { Label("TaskNote").Text=item.Finish(force); }
             catch(Exception) { Label("TaskNote").Text="La aplicación terminó, cambió o denegó el acceso."; }
             Poll();

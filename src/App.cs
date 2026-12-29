@@ -66,8 +66,7 @@ namespace Brisa {
             Btn("Access").Background=ColorOf(changes ? "#FFE5BF" : "#D7EFE9");
             Btn("Access").ToolTip=changes ? "Volver al modo de solo lectura" : "Permitir cambios hasta cerrar o volver a bloquear";
             Btn("Delete").IsEnabled=changes && Selected().Count>0;
-            var task=GridBy("Tasks").SelectedItem as TaskRow;
-            Btn("CloseTask").IsEnabled=Btn("KillTask").IsEnabled=changes && task!=null && task.Allowed;
+            TaskActions(true);
             var boot=GridBy("BootList").SelectedItem as BootRow;
             Btn("ToggleBoot").IsEnabled=changes && boot!=null && boot.Link!=null;
             Btn("Uninstall").IsEnabled=changes && List.SelectedItems.Count!=0 && !uninstalling;
@@ -274,6 +273,32 @@ namespace Brisa {
             if(GridBy("Tasks").Items.Count!=1) throw new Exception("PID search");
             GridBy("Tasks").SelectedIndex=0;
             if(Btn("KillTask").IsEnabled || Btn("CloseTask").IsEnabled) throw new Exception("protected action");
+            var tasks=GridBy("Tasks");
+            var demo=new TaskRow { Id=456,Name="Demo",Born=100,FilePath="Demo.exe",Allowed=true };
+            snapshot=new List<TaskRow>{demo};
+            DisplayTasks();
+            tasks.SelectedItem=demo;
+            if(Btn("CloseTask").IsEnabled) throw new Exception("locked task");
+            AccessMode(true);
+            for(int tick=1;tick<=20;tick++) {
+                snapshot=new List<TaskRow>{new TaskRow { Id=456,Name="Demo",Born=100,FilePath="Demo.exe",Allowed=true,Bytes=tick }};
+                DisplayTasks();
+                window.UpdateLayout();
+                if(tasks.SelectedItem!=demo || demo.Bytes!=tick || !Btn("CloseTask").IsEnabled || !Btn("KillTask").IsEnabled)
+                    throw new Exception("lost selection during refresh");
+            }
+            snapshot[0].Allowed=false;
+            DisplayTasks();
+            if(Btn("KillTask").IsEnabled || Btn("CloseTask").IsEnabled) throw new Exception("permission change");
+            snapshot[0].Born++;
+            DisplayTasks();
+            if(tasks.SelectedItem!=null) throw new Exception("recycled PID selected");
+            tasks.SelectedIndex=0;
+            Find<TextBox>("TaskSearch").Text="absent";
+            if(tasks.SelectedItem!=null) throw new Exception("hidden selection");
+            Find<TextBox>("TaskSearch").Text="";
+            AccessMode(false);
+            Console.WriteLine("PASS QA-08 selection across 20 refreshes, lock, rights, PID reuse and filter");
             Page(5);
             bootId++;
             GridBy("BootList").ItemsSource=new[]{new BootRow{Name="Registro"},new BootRow{Name="Atajo",Link="Demo.lnk"}};

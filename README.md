@@ -3,7 +3,7 @@ Brisa es una app generada 100% por IA que le permite al usuario optimizar el ren
 
 ## Estado actual
 
-Limpieza local para Windows 10 y 11 x64. Versión preliminar 0.5.3 en C# y WPF. Sin cuentas, anuncios, pagos, rastreo, servicios en segundo plano ni registros propios. Brisa no incorpora un cliente de red propio. Windows y los desinstaladores tienen sus propias políticas de diagnóstico.
+Limpieza local para Windows 10 y 11 x64. Versión preliminar 0.5.4 en C# y WPF. Sin cuentas, anuncios, pagos, rastreo, servicios en segundo plano ni registros propios. Brisa no incorpora un cliente de red propio. Windows y los desinstaladores tienen sus propias políticas de diagnóstico.
 
 ## Seguridad · 0.5.3
 
@@ -34,7 +34,7 @@ El botón **Restaurar valor inicial** está disponible durante la sesión. Los c
 
 La tabla de procesos se actualiza cada tres segundos. CPU requiere dos muestras y se normaliza por procesadores lógicos. RAM corresponde al conjunto de trabajo, que puede incluir páginas compartidas. Filtrá por nombre o PID, pausá o hacé clic en una columna para ordenar. Las filas restringidas pueden omitir métricas.
 
-Primero pedí el cierre normal. Forzar el cierre puede perder trabajo y actúa sobre un solo proceso. Brisa limita ambas operaciones a aplicaciones con ventana de la sesión actual que superan las comprobaciones de identidad, ruta y criticidad. No actúa sobre sí misma ni sobre ejecutables del directorio de Windows. No ejecutes Brisa como administrador.
+Primero pedí el cierre normal. Forzar el cierre puede perder trabajo y actúa sobre un solo proceso. Brisa limita ambas operaciones a aplicaciones con ventana de la sesión actual que superan las comprobaciones de identidad, ruta y criticidad. No actúa sobre sí misma ni sobre ejecutables del directorio de Windows salvo el Bloc de notas clásico en Windows o System32. Pausar lista detiene las actualizaciones del monitor. La selección se conserva mientras coincidan PID, inicio, nombre y ruta, y se pierde si el filtro oculta la fila. No ejecutes Brisa como administrador.
 
 Arranque consulta las claves Run y las carpetas de Inicio. El estado del Registro es orientativo. Para las entradas del Registro o del equipo, usá **Configurar en Windows**. Brisa pausa accesos .lnk de Inicio personal moviéndolos a %LOCALAPPDATA%\Brisa\InicioPausado. Al restaurarlos no sobrescribe archivos existentes. No admite carpetas redirigidas. Antes de restaurar verificá que reconocés el acceso directo. Si eliminás Brisa, restaurá antes los accesos que quieras mantener o movelos manualmente desde la carpeta de pausa a shell:startup.
 

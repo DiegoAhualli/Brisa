@@ -140,6 +140,9 @@ class Tests {
             Check(Metrics.WindowsName().Length>0 && Metrics.CpuName().Length>0,"system info");
             var gpu=Metrics.Gpu();
             Check(!gpu.HasValue || (gpu>=0 && gpu<=100),"gpu optional");
+            Check(TaskRow.AppPath(Path.Combine(Environment.SystemDirectory,"notepad.exe")),"classic editor path");
+            Check(!TaskRow.AppPath(Path.Combine(Environment.SystemDirectory,"cmd.exe")) &&
+                !TaskRow.AppPath(Path.Combine(Environment.SystemDirectory,"other","notepad.exe")),"keep Windows restrictions");
             Check(TaskRow.Load(20,100,2)==10,"process normalized CPU");
             Check(TaskRow.Load(-1,100,2)==null,"counter reset");
             var row=new TaskRow { Id=3,Born=300,FilePath="test",Allowed=true };

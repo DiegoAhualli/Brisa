@@ -7,7 +7,23 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
 namespace Brisa {
-    internal sealed class TaskRow : NamedItem {
+    internal sealed class TaskRow : NamedItem, System.ComponentModel.INotifyPropertyChanged {
+        public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
+        void Notify(string property) {
+            var handler=PropertyChanged;
+            if(handler!=null) handler(this,new System.ComponentModel.PropertyChangedEventArgs(property));
+        }
+        internal bool SameInstance(TaskRow next) {
+            return next!=null && Id==next.Id && Born>0 && Born==next.Born &&
+                Name==next.Name && FilePath==next.FilePath;
+        }
+        internal void UpdateSample(TaskRow next) {
+            Allowed=next.Allowed;
+            if(Bytes!=next.Bytes) { Bytes=next.Bytes; Notify("Bytes"); Notify("Memory"); }
+            if(Cpu!=next.Cpu) { Cpu=next.Cpu; Notify("Cpu"); }
+            if(Scope!=next.Scope) { Scope=next.Scope; Notify("Scope"); }
+            if(Icon!=next.Icon) { Icon=next.Icon; Notify("Icon"); }
+        }
         public int Id {get;set;}
         public double? Cpu {get;set;}
         public long Bytes {get;set;}
@@ -25,11 +41,19 @@ namespace Brisa {
         static readonly string Win=Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         static readonly int Self=Process.GetCurrentProcess().Id;
         static readonly int Session=Process.GetCurrentProcess().SessionId;
+        internal static bool AppPath(string path) {
+            if(String.IsNullOrWhiteSpace(path) || path.Length<4 || path[1]!=92 ||
+                path.IndexOf(':',2)>=0) return false;
+            try { if(Path.GetFullPath(path)!=path) return false; }
+            catch(Exception) { return false; }
+            if(!path.StartsWith(Win+"\\",StringComparison.OrdinalIgnoreCase)) return true;
+            return new[]{Win,Environment.SystemDirectory}.Any(dir=>
+                String.Equals(path,Path.Combine(dir,"notepad.exe"),StringComparison.OrdinalIgnoreCase));
+        }
         static bool Desktop(Process p,string path) {
             bool critical;
             return p.Id!=Self && p.SessionId==Session && Session!=0 && p.MainWindowHandle!=IntPtr.Zero &&
-                !String.IsNullOrWhiteSpace(path) && !path.StartsWith(Win+"\\",StringComparison.OrdinalIgnoreCase) &&
-                path.Length>3 && path[1]==':' && IsProcessCritical(p.Handle,out critical) && !critical;
+                AppPath(path) && IsProcessCritical(p.Handle,out critical) && !critical;
         }
         internal static List<TaskRow> Read(List<TaskRow> before) {
             var prev=before.ToDictionary(t=>t.Id);
