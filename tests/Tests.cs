@@ -66,11 +66,57 @@ class Tests {
         try { Check(!Cleaner.Remove(f1,anchor),"read only after preview"); }
         finally { File.SetAttributes(f1.FileName,FileAttributes.Normal); }
     }
+    static void SecurityCases(string dir) {
+        Directory.CreateDirectory(dir);
+        var now=DateTime.UtcNow;
+        int bad=0;
+        for(int i=0;i<4096;i++) {
+            string file="doc"+i+".tmp";
+            if(!Cleaner.Inside(dir+"\\"+file,dir)) bad++;
+            foreach(string path in new[]{dir+"2\\"+file,dir+@"\..\"+file,dir+"\\"+file+":ads",dir+"/"+file})
+                if(Cleaner.Inside(path,dir)) bad++;
+        }
+        Check(bad==0,"20480 path decisions; errors="+bad);
+        bad=0;
+        var bits=new[]{FileAttributes.Hidden,FileAttributes.ReadOnly,FileAttributes.System,FileAttributes.ReparsePoint,
+            FileAttributes.Offline,FileAttributes.Directory,FileAttributes.Archive,FileAttributes.Encrypted};
+        for(int mask=0;mask<256;mask++) {
+            FileAttributes attr=0;
+            for(int j=0;j<bits.Length;j++) if((mask&(1<<j))!=0) attr|=bits[j];
+            for(int t=-1;t<=1;t++)
+                if(Cleaner.Eligible(attr,now.AddTicks(t),now)!=((mask&191)==0 && t<0)) bad++;
+        }
+        Check(bad==0,"768 attribute and age decisions; errors="+bad);
+        string icon=Directory.CreateDirectory(Path.Combine(dir,"folder.exe")).FullName;
+        Check(ProgramInfo.SafeIcon(icon)==null,"reject directory as icon");
+        Check(ProgramInfo.Product(" "+Guid.NewGuid().ToString("B"),true,true)==null,"strict MSI identity");
+        var startup=Path.Combine(dir,"start");
+        var fileName=Sample(startup,"Protected.lnk",9);
+        File.SetAttributes(fileName,FileAttributes.ReadOnly);
+        try {
+            try { BootRow.Move(startup,dir,"Protected.lnk",false); } catch(IOException) {}
+            Check(File.Exists(fileName),"preserve protected shortcut");
+        } finally { File.SetAttributes(File.Exists(fileName)?fileName:Path.Combine(dir,"Protected.lnk"),FileAttributes.Normal); }
+        var root=Path.Combine(dir,"batch");
+        for(int i=0;i<1200;i++) Sample(root,i+".tmp",i%3==0?1:10);
+        var scan=new Scan();
+        Cleaner.Collect(scan,dir,root,Cleaner.Groups[0],null,now.AddDays(-7));
+        Check(scan.Files.Count==800,"mixed batch selection");
+        bad=0;
+        foreach(var item in scan.Files) {
+            int id=int.Parse(Path.GetFileNameWithoutExtension(item.FileName));
+            if(id%3==1) File.AppendAllText(item.FileName,"changed");
+            if(Cleaner.Remove(item,dir)!=(id%3==2)) bad++;
+        }
+        for(int i=0;i<1200;i++) if(File.Exists(Path.Combine(root,i+".tmp"))!=(i%3!=2)) bad++;
+        Check(bad==0,"1200 mixed files postconditions; errors="+bad);
+    }
     static void Main() {
         var anchor=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
         var root=Path.Combine(anchor,"Temp");
         Directory.CreateDirectory(root);
         try {
+            SecurityCases(Path.Combine(anchor,"cases"));
             Check(Metrics.CpuUsage(40,100,20,60)==50,"cpu delta");
             Check(Metrics.CpuUsage(1,10,1,10)==null,"empty sample");
             Check(Metrics.CpuUsage(10,5,0,0)==null,"inconsistent counters");
