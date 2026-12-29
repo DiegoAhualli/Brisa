@@ -3,11 +3,13 @@ Brisa es una app generada 100% por IA que le permite al usuario optimizar el ren
 
 ## Estado actual
 
-Limpieza local para Windows 10 y 11 x64. Versión preliminar 0.5.2 en C# y WPF. Sin cuentas, anuncios, pagos, rastreo, servicios en segundo plano ni registros propios. Brisa no hace solicitudes de red. Windows y los desinstaladores tienen sus propias políticas de diagnóstico.
+Limpieza local para Windows 10 y 11 x64. Versión preliminar 0.5.3 en C# y WPF. Sin cuentas, anuncios, pagos, rastreo, servicios en segundo plano ni registros propios. Brisa no incorpora un cliente de red propio. Windows y los desinstaladores tienen sus propias políticas de diagnóstico.
 
-## Seguridad · 0.5.2
+## Seguridad · 0.5.3
 
-Cada inicio está en **Solo lectura**. Se puede analizar y revisar resultados sin habilitar cambios. Para modificar el equipo usá **Habilitar cambios** en la esquina superior y confirmá la acción individual. Volvé a bloquear al terminar. La limpieza omite archivos cuyo registro de cambios haya variado desde el análisis. Consultá el [alcance de la revisión](docs/Seguridad-0.5.2.md) antes de usar la versión preliminar.
+La versión 0.5.3 excluye archivos ocultos y cifrados de la limpieza y protege los accesos de inicio con atributos especiales. Privacidad describe el alcance de los cambios. El paquete de GitHub Actions incluye Security.txt con la huella del ejecutable y los resultados del muestreo.
+
+Cada inicio está en **Solo lectura**. Se puede analizar y revisar resultados sin habilitar cambios. Para modificar el equipo usá **Habilitar cambios** en la esquina superior y confirmá la acción individual. Volvé a bloquear al terminar. La limpieza omite archivos cuyo registro de cambios haya variado desde el análisis. Consultá el [alcance de la revisión](docs/Seguridad-0.5.3.md) antes de usar la versión preliminar.
 
 ## Íconos · 0.5.1
 
