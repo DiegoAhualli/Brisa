@@ -45,7 +45,8 @@ namespace Brisa {
         }
         internal void Apply(int expected,int target) {
             if(PolicyPresent() || Binary(target)==null || Binary(expected)==null) throw new IOException("Opción no disponible.");
-            using(var k=Registry.CurrentUser.OpenSubKey(Path,true)) {
+            using(var k=Registry.CurrentUser.OpenSubKey(Path,RegistryKeyPermissionCheck.ReadWriteSubTree,
+                System.Security.AccessControl.RegistryRights.QueryValues | System.Security.AccessControl.RegistryRights.SetValue)) {
                 if(k==null || Binary(k.GetValue(Key))!=expected || k.GetValueKind(Key)!=RegistryValueKind.DWord)
                     throw new IOException("La preferencia cambió. Actualizá antes de continuar.");
                 k.SetValue(Key,target,RegistryValueKind.DWord);

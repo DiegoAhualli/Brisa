@@ -24,7 +24,9 @@ namespace Brisa {
         internal int IconIndex;
         internal static string Product(string name,bool msi,bool machine) {
             Guid value;
-            return machine && msi && Guid.TryParseExact(name,"B",out value) && value!=Guid.Empty ? value.ToString("B") : null;
+            return machine && msi && name!=null && name.Length==38 &&
+                Guid.TryParseExact(name,"B",out value) && value!=Guid.Empty &&
+                String.Equals(name,value.ToString("B"),StringComparison.OrdinalIgnoreCase) ? value.ToString("B") : null;
         }
         internal static long? Estimate(object n) {
             long kb;
@@ -60,7 +62,7 @@ namespace Brisa {
                    new DriveInfo(Path.GetPathRoot(path)).DriveType!=DriveType.Fixed) return null;
                 for(var d=new FileInfo(path).Directory;d!=null;d=d.Parent)
                     if((d.Attributes&FileAttributes.ReparsePoint)!=0) return null;
-                return (File.GetAttributes(path)&(FileAttributes.ReparsePoint|FileAttributes.Offline))==0 ? path:null;
+                return (File.GetAttributes(path)&(FileAttributes.ReparsePoint|FileAttributes.Offline|FileAttributes.Directory))==0 ? path:null;
             } catch(Exception) { return null; }
         }
         internal static List<ProgramInfo> Read() {

@@ -173,6 +173,13 @@ class Tests {
                     try { pref.Apply(1,0); Check(false,"stale state"); } catch(IOException) { Check(true,"stale state"); }
                     pref.Apply(0,1);
                     Check(pref.Original==null && pref.Read(out label)==1,"revert preference");
+                    key.SetValue("Neighbor","intact");
+                    for(int n=0;n<256;n++) pref.Apply(1-n%2,n%2);
+                    Check(pref.Read(out label)==1 && pref.Original==null && (string)key.GetValue("Neighbor")=="intact","256 isolated HKCU changes and rollback");
+                    key.SetValue("Setting","1");
+                    try { pref.Apply(1,0); Check(false,"string value"); }
+                    catch(IOException) { Check((string)key.GetValue("Setting")=="1","preserve wrong registry type"); }
+                    key.SetValue("Setting",1);
                     key.SetValue("Managed",1);
                     try { pref.Apply(1,0); Check(false,"managed"); } catch(IOException) { Check(true,"managed"); }
                 }

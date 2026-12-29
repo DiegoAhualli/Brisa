@@ -13,8 +13,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Brisa")]
 [assembly: AssemblyProduct("Brisa")]
-[assembly: AssemblyVersion("0.5.2.0")]
-[assembly: AssemblyFileVersion("0.5.2.0")]
+[assembly: AssemblyVersion("0.5.3.0")]
+[assembly: AssemblyFileVersion("0.5.3.0")]
 
 namespace Brisa {
     partial class App {
@@ -259,7 +259,7 @@ namespace Brisa {
             if (Btn("Delete").IsEnabled || Btn("Review").IsEnabled || Selected().Count!=0) throw new Exception("reset");
             Page(1);
             if (!Find<UIElement>("Options").IsVisible) throw new Exception("privacy");
-            if(Find<StackPanel>("Settings").Children.Count<10) throw new Exception("privacy panels");
+            if(Find<StackPanel>("Settings").Children.Count<14) throw new Exception("privacy panels");
             Page(4);
             Btn("Freeze").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             if(taskClock.IsEnabled) throw new Exception("task pause");

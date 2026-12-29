@@ -59,7 +59,7 @@
    <DockPanel>
     <StackPanel DockPanel.Dock="Bottom" Margin="14,0">
      <TextBlock Foreground="#A4F0D5" Text="●   Ejecución local"/>
-     <TextBlock Foreground="#ABC0CD" Text="Brisa   /   0.5.2" Margin="0,6,0,0"/>
+     <TextBlock Foreground="#ABC0CD" Text="Brisa   /   0.5.3" Margin="0,6,0,0"/>
     </StackPanel>
     <StackPanel>
      <StackPanel Orientation="Horizontal" Margin="12,0,0,26">

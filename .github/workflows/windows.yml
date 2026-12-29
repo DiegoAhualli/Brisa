@@ -10,21 +10,26 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - name: Revisar llamadas sensibles
+        shell: pwsh
+        run: ./tests/Policy.ps1
       - name: Compilar y probar
         shell: cmd
         env:
           BRISA_PREVIEW: "1"
         run: call Iniciar.cmd test
-      - name: Verificar binario y observar TCP del panel
+      - name: Verificar binario y observar red, procesos y Registro
         shell: pwsh
         run: ./tests/VerifyBuild.ps1
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: Brisa-Windows-x64
-          path: bin/Brisa.exe
+          path: |
+            bin/Brisa.exe
+            bin/Security.txt
           if-no-files-found: error
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: Vista-Brisa
-          path: bin/Brisa-0.5.2-*.png
+          path: bin/Brisa-0.5.3-*.png
           if-no-files-found: error

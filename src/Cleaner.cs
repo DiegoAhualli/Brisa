@@ -45,7 +45,7 @@ namespace Brisa {
         }
         internal static bool Eligible(FileAttributes flags, DateTime modified, DateTime cutoff) {
             return (flags & (FileAttributes.ReparsePoint | FileAttributes.System |
-                FileAttributes.Directory | FileAttributes.ReadOnly | FileAttributes.Offline)) == 0 && modified < cutoff;
+                FileAttributes.Directory | FileAttributes.Hidden | FileAttributes.Encrypted | FileAttributes.ReadOnly | FileAttributes.Offline)) == 0 && modified < cutoff;
         }
         static bool Ordinary(string path, string anchor) {
             if (!Inside(path, anchor)) return false;
@@ -73,7 +73,7 @@ namespace Brisa {
                         try {
                             token.ThrowIfCancellationRequested();
                             var flags = item.Attributes;
-                            if ((flags & (FileAttributes.ReparsePoint | FileAttributes.System | FileAttributes.Offline)) != 0) {
+                            if ((flags & (FileAttributes.ReparsePoint | FileAttributes.System | FileAttributes.Hidden | FileAttributes.Encrypted | FileAttributes.Offline)) != 0) {
                                 scan.Skipped++; continue;
                             }
                             if (item is DirectoryInfo) { stack.Push(item.FullName); continue; }
@@ -92,7 +92,10 @@ namespace Brisa {
         }
         internal static Scan AnalyzeProfile(string location, CancellationToken token) {
             token.ThrowIfCancellationRequested();
-            if (String.IsNullOrWhiteSpace(location) || Path.GetPathRoot(location).Length != 3)
+            if (String.IsNullOrWhiteSpace(location) || !Path.IsPathRooted(location) ||
+                location.StartsWith(@"\\") || Path.GetPathRoot(location).Length != 3 ||
+                Path.GetFullPath(location)!=location || location.Length<=3 ||
+                new DriveInfo(Path.GetPathRoot(location)).DriveType!=DriveType.Fixed)
                 throw new IOException("Se necesita un perfil local.");
             var result = new Scan();
             var now = DateTime.UtcNow;

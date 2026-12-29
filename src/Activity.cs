@@ -140,13 +140,18 @@ namespace Brisa {
                         var name=Path.GetFileName(f);
                         var file=ShortcutFile(f);
                         rows.Add(new BootRow { Name=Path.GetFileNameWithoutExtension(name),IconFile=file,Vendor=Publisher(file),Source=dir==Personal || dir==Backup ? "Inicio personal":"Inicio común",
-                            State=dir==Backup ? "Pausado en Brisa":"En carpeta",Paused=dir==Backup,Link=dir==Personal || dir==Backup ? name:null });
+                            State=dir==Backup ? "Pausado en Brisa":"En carpeta",Paused=dir==Backup,Link=(dir==Personal || dir==Backup) && Movable(f) ? name:null });
                     }
                 } catch(UnauthorizedAccessException) {} catch(IOException) {}
             }
             return rows.OrderBy(r=>r.Name).ToList();
         }
         internal void Toggle() { Move(Personal,Backup,Link,Paused); }
+        static bool Movable(string path) {
+            const FileAttributes blocked=FileAttributes.ReparsePoint|FileAttributes.Directory|FileAttributes.Hidden|
+                FileAttributes.ReadOnly|FileAttributes.System|FileAttributes.Encrypted|FileAttributes.Offline;
+            return (File.GetAttributes(path)&blocked)==0;
+        }
         static void CheckFolder(string dir) {
             if(String.IsNullOrWhiteSpace(dir) || Path.GetFullPath(dir)!=dir || dir.StartsWith(@"\\") ||
                 new DriveInfo(Path.GetPathRoot(dir)).DriveType!=DriveType.Fixed) throw new IOException("Ruta no local.");
@@ -160,9 +165,11 @@ namespace Brisa {
             CheckFolder(backup);
             if(!Directory.Exists(folder)) throw new DirectoryNotFoundException();
             string from=Path.Combine(restore ? backup : folder,name),to=Path.Combine(restore ? folder : backup,name);
-            if((File.GetAttributes(from)&(FileAttributes.ReparsePoint|FileAttributes.Directory))!=0 || File.Exists(to))
+            if(!Movable(from) || File.Exists(to) || Directory.Exists(to))
                 throw new IOException("No se puede mover el acceso directo sin riesgo de sobrescritura.");
             if(!restore) Directory.CreateDirectory(backup);
+            CheckFolder(backup);
+            CheckFolder(folder);
             File.Move(from,to);
         }
     }

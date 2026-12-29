@@ -15,6 +15,13 @@ namespace Brisa {
             top.Children.Add(refresh);
             top.Children.Add(new TextBlock { Text="Podés restaurar los cambios durante esta sesión. «Sin verificar» indica que Brisa no pudo leer un valor local. Revisalo en Windows.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,18,0),VerticalAlignment=VerticalAlignment.Center });
             rows.Children.Add(top);
+            var info=new StackPanel();
+            info.Children.Add(new TextBlock { Text="Qué hace Brisa en este equipo",Style=(Style)window.Resources["Heading"] });
+            info.Children.Add(new TextBlock { TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,0),
+                Text="Consulta archivos, procesos, programas e inicio. Sin cuenta, anuncios ni telemetría propia. Windows y los desinstaladores pueden usar la red." });
+            info.Children.Add(new TextBlock { TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,0),
+                Text=(changes ? "Cambios habilitados. " : "Solo lectura. ")+"Al habilitar y confirmar podés cambiar preferencias del usuario, mover accesos de inicio, cerrar procesos, desinstalar o borrar sin Papelera. Bloquear no deshace cambios." });
+            rows.Children.Add(new Border { Style=(Style)window.Resources["Card"],Child=info });
             foreach(var pref in preferences) {
                 string state;
                 int? value=pref.Read(out state);
