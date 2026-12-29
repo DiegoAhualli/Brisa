@@ -42,7 +42,7 @@ namespace Brisa {
         static readonly int Self=Process.GetCurrentProcess().Id;
         static readonly int Session=Process.GetCurrentProcess().SessionId;
         internal static bool AppPath(string path) {
-            if(String.IsNullOrWhiteSpace(path) || path.Length<4 || path[1]!=92 ||
+            if(String.IsNullOrWhiteSpace(path) || path.Length<4 || path[1]!=':' || path[2]!='\\' ||
                 path.IndexOf(':',2)>=0) return false;
             try { if(Path.GetFullPath(path)!=path) return false; }
             catch(Exception) { return false; }
