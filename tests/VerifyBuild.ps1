@@ -1,6 +1,9 @@
 $ErrorActionPreference = 'Stop'
 $exe = (Resolve-Path .\bin\Brisa.exe).Path
-if ((Get-Item $exe).VersionInfo.FileVersion -ne '0.5.3.0') { throw 'Wrong release version' }
+if ((Get-Item $exe).VersionInfo.FileVersion -ne '0.5.4.0') { throw 'Wrong release version' }
+$icon = [System.Drawing.Icon]::ExtractAssociatedIcon($exe)
+if (!$icon) { throw 'Missing executable icon' }
+$icon.Dispose()
 $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
 Write-Output "SHA256 Brisa.exe $hash"
 Write-Output "Authenticode $((Get-AuthenticodeSignature $exe).Status)"
@@ -39,6 +42,7 @@ try {
     Write-Output "Dashboard samples=$count TCP=$connections UDP=$udp children=$children"
     if ($connections -or $udp -or $children) { throw 'Review unexpected endpoints or child processes' }
     $app.Refresh()
+    if ($app.MainWindowHandle -eq 0) { throw 'Missing application window' }
     if (!$app.CloseMainWindow() -or !$app.WaitForExit(10000) -or $app.ExitCode -ne 0) { throw 'Dashboard shutdown failed' }
 } finally {
     if (!$app.HasExited) { $app.Kill() }
@@ -47,7 +51,7 @@ try {
 if ((Get-FileHash $exe -Algorithm SHA256).Hash -ne $hash) { throw 'Binary changed' }
 if (Compare-Object $before (Read-BrisaPreferences)) { throw 'Preference changed on dashboard' }
 $report = @"
-# Brisa 0.5.3 · Windows x64
+# Brisa 0.5.4 · Windows x64
 Commit $env:GITHUB_SHA
 SHA-256 Brisa.exe $hash
 Authenticode $((Get-AuthenticodeSignature $exe).Status)

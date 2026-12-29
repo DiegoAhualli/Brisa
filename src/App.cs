@@ -13,8 +13,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Brisa")]
 [assembly: AssemblyProduct("Brisa")]
-[assembly: AssemblyVersion("0.5.3.0")]
-[assembly: AssemblyFileVersion("0.5.3.0")]
+[assembly: AssemblyVersion("0.5.4.0")]
+[assembly: AssemblyFileVersion("0.5.4.0")]
 
 namespace Brisa {
     partial class App {
@@ -38,6 +38,12 @@ namespace Brisa {
             var ui = new App();
             using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Main.xaml"))
                 ui.window = (Window)System.Windows.Markup.XamlReader.Load(stream);
+            using (var icon = Assembly.GetExecutingAssembly().GetManifestResourceStream("Brisa.ico")) {
+                var frames = new System.Windows.Media.Imaging.IconBitmapDecoder(icon,
+                    System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat,
+                    System.Windows.Media.Imaging.BitmapCacheOption.OnLoad).Frames;
+                ui.window.Icon = frames.First(f => f.PixelWidth == 32);
+            }
             ui.Setup();
             if (Environment.GetCommandLineArgs().Contains("--test-ui")) {
                 ui.window.Loaded+=async delegate {
